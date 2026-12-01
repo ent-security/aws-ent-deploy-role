@@ -497,7 +497,7 @@ Resources:
       Tags:
         # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
         - Key: ent:deploy-role-version
-          Value: '1.0.6' # x-release-please-version
+          Value: '1.1.0' # x-release-please-version
 
   CallbackLambdaRole:
     Type: AWS::IAM::Role
@@ -514,7 +514,7 @@ Resources:
       Tags:
         # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
         - Key: ent:deploy-role-version
-          Value: '1.0.6' # x-release-please-version
+          Value: '1.1.0' # x-release-please-version
 
   CallbackLambda:
     Type: AWS::Lambda::Function
@@ -526,7 +526,7 @@ Resources:
       Tags:
         # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
         - Key: ent:deploy-role-version
-          Value: '1.0.6' # x-release-please-version
+          Value: '1.1.0' # x-release-please-version
       Code:
         ZipFile: |
           import json, urllib.request, hmac, hashlib, base64, signal
