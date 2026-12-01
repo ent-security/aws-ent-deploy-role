@@ -11,10 +11,17 @@ provider "aws" {
   region = var.region
 }
 
+# Every resource carries the release it came from, so Ent Home can read which deploy-role version a
+# tenant runs (iam:GetRole returns tags). Applied last so a caller's tags cannot override it.
+# version.txt is bumped by release-please on each release.
+locals {
+  tags = merge(var.tags, { "ent:deploy-role-version" = trimspace(file("${path.module}/../../version.txt")) })
+}
+
 module "deploy_permissions" {
   source = "../modules/deploy-permissions"
 
-  tags = var.tags
+  tags = local.tags
   # Services absent from GovCloud (billing/Data Exports live in the linked commercial account).
   # The full unavailable-list is discovered during validation (design W4) — add Sids here as
   # GovCloud apply surfaces them. The WAFv2 global (CloudFront) ARN is dropped automatically by
@@ -37,7 +44,7 @@ module "govcloud_rolesanywhere" {
   role_name          = var.role_name
   role_path          = var.role_path
   role_description   = var.role_description
-  tags               = var.tags
+  tags               = local.tags
 
   policy_arns = module.deploy_permissions.policy_arns
 }

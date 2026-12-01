@@ -110,11 +110,14 @@ class EntDeployRoleStack(cdk.Stack):
         # Python str.replace replaces all occurrences by default (no count arg)
         trust_json = json.loads(trust_raw.replace("<ENT_AWS_ACCOUNT_ARN>", ent_aws_account_arn))
 
-        tags = (
-            [{"key": k, "value": v} for k, v in ent_tags.items()]
-            if ent_tags
-            else None
-        )
+        # Ties every taggable resource to the deploy-role release (version.txt, bumped by release-please).
+        # Merged last so caller tags cannot override it. CloudFormation managed policies
+        # do not support tags, so only the role carries it.
+        version = (repo_root / "version.txt").read_text().strip()
+        tags = [
+            {"key": k, "value": v}
+            for k, v in {**(ent_tags or {}), "ent:deploy-role-version": version}.items()
+        ]
 
         role = iam.CfnRole(
             self,

@@ -110,6 +110,18 @@ func deploy(
 		return nil, err
 	}
 
+	// Ties every taggable resource to the deploy-role release (version.txt, bumped by release-please).
+	// Merged last so caller tags cannot override it.
+	version, err := readRepoFile("version.txt")
+	if err != nil {
+		return nil, err
+	}
+	pulumiTags := pulumi.StringMap{}
+	for k, v := range tags {
+		pulumiTags[k] = pulumi.String(v)
+	}
+	pulumiTags["ent:deploy-role-version"] = pulumi.String(strings.TrimSpace(version))
+
 	policies := make([]*iam.Policy, 0, len(policyFiles))
 	for _, pf := range policyFiles {
 		policyJSON, err := readRepoFile(pf.Filename)
@@ -122,6 +134,7 @@ func deploy(
 			Description: pulumi.String(policyDescription),
 			Path:        pulumi.String("/"),
 			Policy:      pulumi.String(policyJSON),
+			Tags:        pulumiTags,
 		})
 		if err != nil {
 			return nil, err
@@ -140,6 +153,7 @@ func deploy(
 			Description: pulumi.String(policyDescription),
 			Path:        pulumi.String("/"),
 			Policy:      pulumi.String(guardJSON),
+			Tags:        pulumiTags,
 		})
 		if err != nil {
 			return nil, err
@@ -152,11 +166,6 @@ func deploy(
 		return nil, err
 	}
 	trustJSON := strings.ReplaceAll(trustRaw, "<ENT_AWS_ACCOUNT_ARN>", entAwsAccountArn)
-
-	pulumiTags := pulumi.StringMap{}
-	for k, v := range tags {
-		pulumiTags[k] = pulumi.String(v)
-	}
 
 	role, err := iam.NewRole(ctx, "EntDeployRole", &iam.RoleArgs{
 		Name:             pulumi.String(roleName),

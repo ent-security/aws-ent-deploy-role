@@ -106,9 +106,13 @@ export class EntDeployRoleStack extends cdk.Stack {
       description: roleDescription,
       assumeRolePolicyDocument: trustJson,
       managedPolicyArns: [...managedPolicies, ...guards].map((p) => p.ref),
-      tags: props.entTags
-        ? Object.entries(props.entTags).map(([key, value]) => ({ key, value }))
-        : undefined,
+      // Ties every taggable resource to the deploy-role release (version.txt, bumped by release-please).
+      // Merged last so caller tags cannot override it. CloudFormation managed policies
+      // do not support tags, so only the role carries it.
+      tags: Object.entries({
+        ...props.entTags,
+        'ent:deploy-role-version': fs.readFileSync(path.join(repoRoot, 'version.txt'), 'utf-8').trim(),
+      }).map(([key, value]) => ({ key, value })),
     });
 
     this.roleArn = role.attrArn;

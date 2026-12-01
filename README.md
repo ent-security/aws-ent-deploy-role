@@ -2,6 +2,10 @@
 
 Infrastructure as Code to create the Ent Security Deployment Role in AWS. Supports Terraform (including OpenTofu), CloudFormation, AWS CDK (TypeScript and Python), and Pulumi (TypeScript, Python, and Go).
 
+## Version tag
+
+Every resource that supports tags carries `ent:deploy-role-version` = the release it was deployed from (`version.txt`, e.g. `1.0.6`), so Ent Home can tell which deploy-role version a tenant runs (`iam:GetRole` returns it) and match it against the platform release being deployed. The tag is applied after your own `tags`, so it can't be overridden. CloudFormation and CDK can't tag the managed policies (`AWS::IAM::ManagedPolicy` has no `Tags` property); there the role carries the tag. Deploying from `ref=main` reports the last release, not unreleased commits.
+
 ## Terraform Usage
 
 **Note** the example below uses `ref=main`. It is recommended to pin this module to a specific tag version (i.e. `ref=1.0.0`) to avoid breaking changes. See the [releases page](https://github.com/ent-security/aws-ent-deploy-role/releases) for a list of published versions.

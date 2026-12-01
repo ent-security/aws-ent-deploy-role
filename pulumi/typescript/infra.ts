@@ -12,7 +12,6 @@ const rolePath = config.get('rolePath') ?? '/';
 const roleDescription =
   config.get('roleDescription') ??
   'Role that allows Ent Home to assume AdministratorAccess role';
-const tags = config.getObject<Record<string, string>>('tags') ?? {};
 const permissionsBoundaryArn = config.get('permissionsBoundaryArn') ?? '';
 
 const policyNamePrefix = 'EntHomeAccess';
@@ -35,6 +34,12 @@ const COMPAT_POLICY_SUFFIX = 'Security';
 
 // Resolve repo root: pulumi/typescript/ -> pulumi/ -> repo root
 const repoRoot = path.resolve(__dirname, '..', '..');
+// Ties every taggable resource to the deploy-role release (version.txt, bumped by release-please).
+// Merged last so caller tags cannot override it.
+const tags: Record<string, string> = {
+  ...config.getObject<Record<string, string>>('tags'),
+  'ent:deploy-role-version': fs.readFileSync(path.join(repoRoot, 'version.txt'), 'utf-8').trim(),
+};
 const partition = aws.getPartitionOutput().partition;
 const trustJson = fs
   .readFileSync(path.join(repoRoot, 'role.json'), 'utf-8')
@@ -51,6 +56,7 @@ export const policies = POLICY_FILES.map(([filename, suffix]) => {
     description: policyDescription,
     path: '/',
     policy: policyJson,
+    tags,
   });
 });
 
@@ -81,6 +87,7 @@ export const guards = permissionsBoundaryArn
         description: policyDescription,
         path: '/',
         policy: partition.apply((p) => boundaryGuardPolicy(p, permissionsBoundaryArn)!),
+        tags,
       }),
     ]
   : [];
