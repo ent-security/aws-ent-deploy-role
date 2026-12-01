@@ -13,7 +13,6 @@ role_description = (
     config.get("roleDescription")
     or "Role that allows Ent Home to assume AdministratorAccess role"
 )
-tags = config.get_object("tags") or {}
 permissions_boundary_arn = config.get("permissionsBoundaryArn") or ""
 
 POLICY_NAME_PREFIX = "EntHomeAccess"
@@ -39,6 +38,12 @@ COMPAT_POLICY_SUFFIX = "Security"
 
 # Resolve repo root: pulumi/python/ent_deploy_role_infra.py -> pulumi/python/ -> pulumi/ -> repo root
 repo_root = Path(__file__).resolve().parents[2]
+# Ties every taggable resource to the deploy-role release (version.txt, bumped by release-please).
+# Merged last so caller tags cannot override it.
+tags = {
+    **(config.get_object("tags") or {}),
+    "ent:deploy-role-version": (repo_root / "version.txt").read_text().strip(),
+}
 # The functional policy files hold the canonical (commercial) `arn:aws:` ARNs. Rewrite the
 # partition to the one we're deploying into so the policies work in commercial and GovCloud
 # (aws-us-gov) alike. Each file becomes its own managed policy, mirroring the Terraform module.
@@ -56,6 +61,7 @@ for _filename, _suffix in POLICY_FILES:
         description=POLICY_DESCRIPTION,
         path="/",
         policy=_policy_json,
+        tags=tags,
     )
 
 def boundary_guard_policy(partition, boundary_arn):
@@ -85,6 +91,7 @@ guards = (
             description=POLICY_DESCRIPTION,
             path="/",
             policy=_guard_json,
+            tags=tags,
         )
     }
     if _guard_json

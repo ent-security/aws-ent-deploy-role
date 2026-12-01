@@ -466,6 +466,10 @@ Resources:
         - !Ref EntDeployPolicySecurity
         - !Ref EntDeployPolicyPlatform
         - !If [HasBoundaryGuard, !Ref EntDeployPolicyBoundaryGuard, !Ref AWS::NoValue]
+      Tags:
+        # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
+        - Key: ent:deploy-role-version
+          Value: '1.0.6' # x-release-please-version
 
 Outputs:
   RoleArn:
