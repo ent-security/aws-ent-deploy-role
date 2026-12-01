@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.0.6...v1.1.0) (2026-12-01)
+
+
+### Features
+
+* tag every deploy-role resource with ent:deploy-role-version ([#41](https://github.com/ent-security/aws-ent-deploy-role/issues/41)) ([f3d25b1](https://github.com/ent-security/aws-ent-deploy-role/commit/f3d25b1d37b64a05c4098d14aa4bb0fce2cedc9c))
+
 ## [1.0.6](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.0.5...v1.0.6) (2026-11-17)
 
 
