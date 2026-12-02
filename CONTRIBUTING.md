@@ -56,7 +56,12 @@ the top-level directories: `cfn`, `terraform`, `cdk`, `pulumi`, `policy`, `ci`,
    commits since the last release.
 3. When a maintainer merges the release PR, release-please creates the tag
    `vX.Y.Z` and a GitHub Release, and the CloudFormation templates are published
-   automatically to S3/CloudFront.
+   automatically to both the `dev` and `prod` S3/CloudFront environments. Each
+   Home environment rolls a release out to its vended accounts from its own bucket.
 
-Manual publishing (e.g. a `dev` smoke test) is available via the **Publish CFN
-templates** workflow's `workflow_dispatch` trigger.
+Manual publishing is available via the **Publish CFN templates** workflow's
+`workflow_dispatch` trigger. With `version` empty it publishes `main` under a
+synthesized `dev-<sha>-<time>` version (a smoke test). With `version` set to a
+release tag it publishes that tag's templates to the chosen environment, which
+backfills a release an environment missed; it refuses a version the bucket
+already holds.

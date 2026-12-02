@@ -14,10 +14,14 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: Target environment (manual publish; synthesizes a dev version)
+        description: Target environment
         type: choice
         options: [dev, prod]
         default: dev
+      version:
+        description: Release tag to publish (e.g. v1.2.3); empty publishes main under a synthesized dev version
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -33,6 +37,9 @@ jobs:
     environment: ${{ inputs.environment || 'prod' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          # A release publishes the tagged templates, not whatever the dispatching branch holds.
+          ref: ${{ inputs.version || github.sha }}
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -45,10 +52,14 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          # workflow_call (release path) passes the tag verbatim (e.g. v1.2.3).
-          # workflow_dispatch (manual) synthesizes a dev-flavored version so
+          # The release path, and a dispatch that names a tag, pass the tag verbatim (e.g. v1.2.3).
+          # A dispatch without one synthesizes a dev-flavored version so
           # concurrent runs never collide on the immutable cfn/<version>/ path.
           if [[ -n "$INPUT_VERSION" ]]; then
+            if [[ ! "$INPUT_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::version must be a release tag such as v1.2.3, got '$INPUT_VERSION'"
+              exit 1
+            fi
             echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
           else
             echo "version=dev-$(git rev-parse --short HEAD)-$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
@@ -61,7 +72,12 @@ jobs:
         run: |
           set -xe
 
-          # Versioned path: immutable after first publish so customers can pin.
+          # Versioned path: immutable after first publish so customers can pin, and Home pins a rollout to
+          # the object's version id, so an existing release is never overwritten.
+          if aws s3api head-object --bucket "${BUCKET}" --key "cfn/${VERSION}/template-autocomplete.yaml" >/dev/null 2>&1; then
+            echo "::error::s3://${BUCKET}/cfn/${VERSION}/ is already published"
+            exit 1
+          fi
           aws s3 cp cloudformation/template.yaml \
             "s3://${BUCKET}/cfn/${VERSION}/template.yaml" \
             --content-type text/yaml --cache-control 'public, max-age=300'

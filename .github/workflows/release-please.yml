@@ -34,14 +34,20 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  # Each Home environment vends from its own bucket and rolls a release out to its accounts only when
+  # that release's cfn/vX.Y.Z/ prefix lands in that bucket, so every release publishes to both.
   publish:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [dev, prod]
     permissions:
       contents: read
       id-token: write          # OIDC for aws-actions/configure-aws-credentials
     uses: ./.github/workflows/publish.yml
     with:
-      environment: prod
+      environment: ${{ matrix.environment }}
       version: ${{ needs.release-please.outputs.tag_name }}
     secrets: inherit
