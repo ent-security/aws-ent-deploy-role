@@ -358,6 +358,12 @@ Resources:
               - cloudwatch:*
             Resource:
               - !Sub 'arn:${AWS::Partition}:cloudwatch:*:*:alarm:e???????????????-*'
+          - Sid: CloudWatchMetricReadAccess
+            Effect: Allow
+            Action:
+              - cloudwatch:GetMetricData
+              - cloudwatch:ListMetrics
+            Resource: '*'
           - Sid: CloudWatchLogsAccess
             Effect: Allow
             Action:

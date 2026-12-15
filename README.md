@@ -512,7 +512,7 @@ The full permission set exceeds AWS's **6144-character** single-managed-policy h
 | `EntHomeAccess.compute-network.json` | `EntHomeAccessCompute` | Compute & Networking (EC2, EKS, ECR, ELB, Route 53) | 7 |
 | `EntHomeAccess.data-storage.json` | `EntHomeAccessData` | Data & Storage (S3, RDS, EFS, ElastiCache, Athena, Glue, Backup) | 11 |
 | `EntHomeAccess.identity-security.json` | `EntHomeAccessSecurity` | Identity & Security (IAM, STS, KMS, Secrets Manager, ACM, WAFv2) | 10 |
-| `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, cost/billing, Service Quotas, SNS, SQS, Bedrock, tagging) | 12 |
+| `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, cost/billing, Service Quotas, SNS, SQS, Bedrock, tagging) | 13 |
 
 The managed-policy names come from a name **prefix** (Terraform `var.policy_name`, default `EntHomeAccess`) suffixed per domain — `${prefix}Compute`, `${prefix}Data`, `${prefix}Security`, `${prefix}Platform`. Overriding the prefix renames all four in lockstep.
 
@@ -537,6 +537,7 @@ This role grants scoped access to the AWS services below. Each statement is cons
 | Bedrock | `bedrock:*` | inference-profile resource types (UUIDs) + AWS-owned foundation-models (needed by `CreateInferenceProfile`) |
 | Cost and Usage Report | `cur:Describe*`, `cur:Get*`, `cur:PutReportDefinition` | unscoped (BCM Data Exports' `CreateExport` internally calls the legacy `cur:PutReportDefinition` API) |
 | CloudWatch | `cloudwatch:*` | alarms prefixed `e???????????????-` |
+| CloudWatch (metric read) | `cloudwatch:GetMetricData`, `cloudwatch:ListMetrics` | read-only, unscoped (neither action supports resource-level permissions). `ent-platform`'s nightly cost attribution reads the `AWS/S3` `BucketSizeBytes` daily storage metric for the tenant's archive bucket instead of listing every object in it |
 | EC2 | `ec2:*` | unscoped (VPC primitives don't support resource-level permissions) |
 | ECR | `ecr:*` | repositories prefixed `e???????????????-` |
 | ECR (auth token) | `ecr:GetAuthorizationToken` | unscoped (action does not support resource-level permissions) |
