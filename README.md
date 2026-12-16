@@ -512,7 +512,7 @@ The full permission set exceeds AWS's **6144-character** single-managed-policy h
 | `EntHomeAccess.compute-network.json` | `EntHomeAccessCompute` | Compute & Networking (EC2, EKS, ECR, ELB, Route 53) | 7 |
 | `EntHomeAccess.data-storage.json` | `EntHomeAccessData` | Data & Storage (S3, RDS, EFS, ElastiCache, Athena, Glue, Backup) | 11 |
 | `EntHomeAccess.identity-security.json` | `EntHomeAccessSecurity` | Identity & Security (IAM, STS, KMS, Secrets Manager, ACM, WAFv2) | 10 |
-| `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, cost/billing, Service Quotas, SNS, SQS, Bedrock, tagging) | 14 |
+| `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, cost/billing, Service Quotas, SNS, SQS, Bedrock, Marketplace, tagging) | 15 |
 
 The managed-policy names come from a name **prefix** (Terraform `var.policy_name`, default `EntHomeAccess`) suffixed per domain — `${prefix}Compute`, `${prefix}Data`, `${prefix}Security`, `${prefix}Platform`. Overriding the prefix renames all four in lockstep.
 
@@ -535,8 +535,8 @@ This role grants scoped access to the AWS services below. Each statement is cons
 | Backup (read) | `backup:ListBackupVaults`, `backup:ListRecoveryPointsByBackupVault` | read-only. `ListBackupVaults` is unscoped (no resource-level permissions); `ListRecoveryPointsByBackupVault` is scoped to AWS service-managed vaults (`backup-vault:aws/*`, e.g. `aws/efs/automatic-backup-vault`), which `ent-platform`'s decommission residue check lists to exclude self-expiring EFS backups. Customer-owned vaults are not readable |
 | BCM Data Exports | `bcm-data-exports:*` | export and table resource types (CUR export reads from AWS-managed `table/COST_AND_USAGE_REPORT`) |
 | Bedrock | `bedrock:*` | inference-profile resource types (UUIDs) + AWS-owned foundation-models (needed by `CreateInferenceProfile`) |
-| Bedrock (model activation) | `bedrock:CreateFoundationModelAgreement`, `bedrock:GetFoundationModelAvailability`, `bedrock:ListFoundationModelAgreementOffers`, `aws-marketplace:ViewSubscriptions` | unscoped (these actions support no resource-level permissions). Ent Home calls them only for a tenant whose deployment config turns on tenant Bedrock Luna and Haiku 5.5; not granted in GovCloud |
-| Marketplace (subscribe) | `aws-marketplace:Subscribe` | pinned with `aws-marketplace:ProductId` to the Bedrock listings for Claude Haiku 5.5 (`prod-6cyn7tgqazjhu`) and GPT-6 Luna (`prod-fiwlckcpwkwli`). Creating a model agreement subscribes the account and starts Marketplace billing for that model; not granted in GovCloud |
+| Bedrock (model activation) | `bedrock:CreateFoundationModelAgreement`, `bedrock:GetFoundationModelAvailability`, `bedrock:ListFoundationModelAgreementOffers` | unscoped (these actions support no resource-level permissions). Ent Home calls them only for a tenant whose deployment config turns on tenant Bedrock Luna and Haiku 5.5; not granted in GovCloud |
+| Marketplace (subscribe) | `aws-marketplace:Subscribe`, `aws-marketplace:ViewSubscriptions` | only when Bedrock makes the call on the role's behalf (`aws:CalledViaLast` = `bedrock.amazonaws.com`); `Subscribe` is also pinned with `ForAnyValue:StringEquals` on `aws-marketplace:ProductId` to the Bedrock listings for Claude Haiku 5.5 (`prod-6cyn7tgqazjhu`) and GPT-6 Luna (`prod-fiwlckcpwkwli`). Creating a model agreement subscribes the account and starts Marketplace billing for that model; not granted in GovCloud |
 | Cost and Usage Report | `cur:Describe*`, `cur:Get*`, `cur:PutReportDefinition` | unscoped (BCM Data Exports' `CreateExport` internally calls the legacy `cur:PutReportDefinition` API) |
 | CloudWatch | `cloudwatch:*` | alarms prefixed `e???????????????-` |
 | EC2 | `ec2:*` | unscoped (VPC primitives don't support resource-level permissions) |

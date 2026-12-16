@@ -19,8 +19,7 @@
             "Action": [
                 "bedrock:CreateFoundationModelAgreement",
                 "bedrock:GetFoundationModelAvailability",
-                "bedrock:ListFoundationModelAgreementOffers",
-                "aws-marketplace:ViewSubscriptions"
+                "bedrock:ListFoundationModelAgreementOffers"
             ],
             "Resource": "*"
         },
@@ -33,10 +32,26 @@
             "Resource": "*",
             "Condition": {
                 "StringEquals": {
+                    "aws:CalledViaLast": "bedrock.amazonaws.com"
+                },
+                "ForAnyValue:StringEquals": {
                     "aws-marketplace:ProductId": [
                         "prod-6cyn7tgqazjhu",
                         "prod-fiwlckcpwkwli"
                     ]
+                }
+            }
+        },
+        {
+            "Sid": "BedrockModelViewSubscriptionsAccess",
+            "Effect": "Allow",
+            "Action": [
+                "aws-marketplace:ViewSubscriptions"
+            ],
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": {
+                    "aws:CalledViaLast": "bedrock.amazonaws.com"
                 }
             }
         },

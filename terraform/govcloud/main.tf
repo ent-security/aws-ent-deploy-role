@@ -32,6 +32,7 @@ module "deploy_permissions" {
     # Bedrock model activation only runs on commercial tenants.
     "BedrockModelActivationAccess",
     "BedrockModelSubscribeAccess",
+    "BedrockModelViewSubscriptionsAccess",
   ]
 
   permissions_boundary_arn = var.permissions_boundary_arn
