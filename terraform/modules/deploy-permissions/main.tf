@@ -65,6 +65,28 @@ locals {
       ]
     },
     {
+      Sid    = "BedrockModelActivationAccess"
+      Effect = "Allow"
+      Action = [
+        "bedrock:CreateFoundationModelAgreement",
+        "bedrock:GetFoundationModelAvailability",
+        "bedrock:ListFoundationModelAgreementOffers",
+        "aws-marketplace:ViewSubscriptions",
+      ]
+      Resource = "*"
+    },
+    {
+      Sid      = "BedrockModelSubscribeAccess"
+      Effect   = "Allow"
+      Action   = ["aws-marketplace:Subscribe"]
+      Resource = "*"
+      Condition = {
+        StringEquals = {
+          "aws-marketplace:ProductId" = ["prod-6cyn7tgqazjhu", "prod-fiwlckcpwkwli"]
+        }
+      }
+    },
+    {
       Sid    = "CostAndUsageReportAccess"
       Effect = "Allow"
       Action = [
@@ -456,6 +478,8 @@ locals {
     SNSAccess                    = "observability-platform"
     SQSAccess                    = "observability-platform"
     BedrockAccess                = "observability-platform"
+    BedrockModelActivationAccess = "observability-platform"
+    BedrockModelSubscribeAccess  = "observability-platform"
   }
 
   # Per-domain definition: the name suffix appended to var.policy_name. Drives one aws_iam_policy

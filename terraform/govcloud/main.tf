@@ -29,6 +29,9 @@ module "deploy_permissions" {
   excluded_statement_sids = [
     "CostAndUsageReportAccess",
     "BCMDataExportsAccess",
+    # Bedrock model activation only runs on commercial tenants.
+    "BedrockModelActivationAccess",
+    "BedrockModelSubscribeAccess",
   ]
 
   permissions_boundary_arn = var.permissions_boundary_arn

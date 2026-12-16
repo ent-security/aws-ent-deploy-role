@@ -338,6 +338,24 @@ Resources:
               - !Sub 'arn:${AWS::Partition}:bedrock:*:*:inference-profile/*'
               - !Sub 'arn:${AWS::Partition}:bedrock:*:*:application-inference-profile/*'
               - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/*'
+          - Sid: BedrockModelActivationAccess
+            Effect: Allow
+            Action:
+              - bedrock:CreateFoundationModelAgreement
+              - bedrock:GetFoundationModelAvailability
+              - bedrock:ListFoundationModelAgreementOffers
+              - aws-marketplace:ViewSubscriptions
+            Resource: '*'
+          - Sid: BedrockModelSubscribeAccess
+            Effect: Allow
+            Action:
+              - aws-marketplace:Subscribe
+            Resource: '*'
+            Condition:
+              StringEquals:
+                aws-marketplace:ProductId:
+                  - prod-6cyn7tgqazjhu
+                  - prod-fiwlckcpwkwli
           - Sid: CostAndUsageReportAccess
             Effect: Allow
             Action:
