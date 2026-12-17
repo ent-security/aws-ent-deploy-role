@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+
+### Features
+
+* let the deploy role modify a shared cell's per-tenant Redis users (PLA-14433) ([#48](https://github.com/ent-security/aws-ent-deploy-role/issues/48)) ([0e5169f](https://github.com/ent-security/aws-ent-deploy-role/commit/0e5169fbcde1a3ae61792bd9f2b5c149e83abb5b))
+
 ## [1.2.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.1.0...v1.2.0) (2026-12-17)
 
 
