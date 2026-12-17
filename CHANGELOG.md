@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.1.0...v1.2.0) (2026-12-17)
+
+
+### Features
+
+* let the deploy role activate Bedrock Luna and Haiku 5.5 (PLA-14353) ([#45](https://github.com/ent-security/aws-ent-deploy-role/issues/45)) ([1ba56f9](https://github.com/ent-security/aws-ent-deploy-role/commit/1ba56f955aaed0e5f8b7e7b42718e9f331c059c8))
+
 ## [1.1.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.0.6...v1.1.0) (2026-12-01)
 
 
