@@ -65,6 +65,41 @@ locals {
       ]
     },
     {
+      Sid    = "BedrockModelActivationAccess"
+      Effect = "Allow"
+      Action = [
+        "bedrock:CreateFoundationModelAgreement",
+        "bedrock:GetFoundationModelAvailability",
+        "bedrock:ListFoundationModelAgreementOffers",
+      ]
+      Resource = "*"
+    },
+    {
+      Sid      = "BedrockModelSubscribeAccess"
+      Effect   = "Allow"
+      Action   = ["aws-marketplace:Subscribe"]
+      Resource = "*"
+      Condition = {
+        StringEquals = {
+          "aws:CalledViaLast" = "bedrock.amazonaws.com"
+        }
+        "ForAnyValue:StringEquals" = {
+          "aws-marketplace:ProductId" = ["prod-6cyn7tgqazjhu", "prod-fiwlckcpwkwli"]
+        }
+      }
+    },
+    {
+      Sid      = "BedrockModelViewSubscriptionsAccess"
+      Effect   = "Allow"
+      Action   = ["aws-marketplace:ViewSubscriptions"]
+      Resource = "*"
+      Condition = {
+        StringEquals = {
+          "aws:CalledViaLast" = "bedrock.amazonaws.com"
+        }
+      }
+    },
+    {
       Sid    = "CostAndUsageReportAccess"
       Effect = "Allow"
       Action = [
@@ -450,19 +485,22 @@ locals {
     WAFv2Access                   = "identity-security"
 
     # Observability & Platform -> EntHomeAccessPlatform (EntHomeAccess.observability-platform.json)
-    CloudWatchAccess             = "observability-platform"
-    CloudWatchMetricReadAccess   = "observability-platform"
-    CloudWatchLogsAccess         = "observability-platform"
-    CloudWatchLogsDescribeAccess = "observability-platform"
-    CostAndUsageReportAccess     = "observability-platform"
-    BCMDataExportsAccess         = "observability-platform"
-    ServiceQuotasEC2Access       = "observability-platform"
-    ServiceQuotasListAccess      = "observability-platform"
-    ResourceGroupsAccess         = "observability-platform"
-    TaggingAccess                = "observability-platform"
-    SNSAccess                    = "observability-platform"
-    SQSAccess                    = "observability-platform"
-    BedrockAccess                = "observability-platform"
+    CloudWatchAccess                    = "observability-platform"
+    CloudWatchMetricReadAccess          = "observability-platform"
+    CloudWatchLogsAccess                = "observability-platform"
+    CloudWatchLogsDescribeAccess        = "observability-platform"
+    CostAndUsageReportAccess            = "observability-platform"
+    BCMDataExportsAccess                = "observability-platform"
+    ServiceQuotasEC2Access              = "observability-platform"
+    ServiceQuotasListAccess             = "observability-platform"
+    ResourceGroupsAccess                = "observability-platform"
+    TaggingAccess                       = "observability-platform"
+    SNSAccess                           = "observability-platform"
+    SQSAccess                           = "observability-platform"
+    BedrockAccess                       = "observability-platform"
+    BedrockModelActivationAccess        = "observability-platform"
+    BedrockModelSubscribeAccess         = "observability-platform"
+    BedrockModelViewSubscriptionsAccess = "observability-platform"
   }
 
   # Per-domain definition: the name suffix appended to var.policy_name. Drives one aws_iam_policy
