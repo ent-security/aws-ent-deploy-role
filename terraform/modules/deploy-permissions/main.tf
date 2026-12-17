@@ -339,6 +339,12 @@ locals {
       Resource = "*"
     },
     {
+      Sid      = "LambdaAccess"
+      Effect   = "Allow"
+      Action   = ["lambda:*"]
+      Resource = "arn:${local.partition}:lambda:*:*:function:e???????????????-*"
+    },
+    {
       Sid    = "S3Access"
       Effect = "Allow"
       Action = ["s3:*"]
@@ -463,6 +469,7 @@ locals {
     ECRAuthTokenAccess             = "compute-network"
     ELBAccess                      = "compute-network"
     Route53Access                  = "compute-network"
+    LambdaAccess                   = "compute-network"
 
     # Data & Storage -> EntHomeAccessData (EntHomeAccess.data-storage.json)
     S3Access                         = "data-storage"

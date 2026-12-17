@@ -509,7 +509,7 @@ The full permission set exceeds AWS's **6144-character** single-managed-policy h
 
 | File | Managed policy | Domain | Statements |
 |------|----------------|--------|-----------|
-| `EntHomeAccess.compute-network.json` | `EntHomeAccessCompute` | Compute & Networking (EC2, EKS, ECR, ELB, Route 53) | 7 |
+| `EntHomeAccess.compute-network.json` | `EntHomeAccessCompute` | Compute & Networking (EC2, EKS, ECR, ELB, Route 53, Lambda) | 8 |
 | `EntHomeAccess.data-storage.json` | `EntHomeAccessData` | Data & Storage (S3, RDS, EFS, ElastiCache, Athena, Glue, Backup) | 11 |
 | `EntHomeAccess.identity-security.json` | `EntHomeAccessSecurity` | Identity & Security (IAM, STS, KMS, Secrets Manager, ACM, WAFv2) | 10 |
 | `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, CloudTrail, cost/billing, Service Quotas, SNS, SQS, Bedrock, Marketplace, tagging) | 17 |
@@ -560,6 +560,7 @@ This role grants scoped access to the AWS services below. Each statement is cons
 | RDS | `rds:*`, `rds-db:*` | DB/cluster/snapshot/parameter/subnet/event resources prefixed `e???????????????-`, plus event-subscriptions prefixed `db-event-sub-` (hardcoded default name in `ent-platform`'s `db_event_subscription` module) |
 | RDS (describe) | `rds:DescribeDBInstances` | unscoped (terraform provider calls this against `db:*` rather than a specific instance ARN) |
 | Resource Groups | `resource-groups:*` | groups prefixed `e???????????????-` |
+| Lambda | `lambda:*` | functions prefixed `e???????????????-` (the CloudTrail sign-in notifier) |
 | Route 53 | `route53:*` | unscoped (hosted-zone list APIs don't support resource-level) |
 | Service Quotas | `servicequotas:GetServiceQuota`, `servicequotas:GetAWSDefaultServiceQuota`, `servicequotas:ListRequestedServiceQuotaChangeHistoryByQuota`, `servicequotas:RequestServiceQuotaIncrease` | EC2-family quotas (`ec2/*`) — lets ent-platform's capability-aware GPU profile selection read the On-Demand G/VT vCPU quota (the applied value, or the AWS default when the account has no applied override) and file an increase instead of wedging the GPU rollout (quota ARNs are account-global, not tenant-prefixed) |
 | Service Quotas (list) | `servicequotas:ListServiceQuotas` | unscoped (`Resource: "*"`) — the list API enumerates a service's quotas and has no resource-level support |

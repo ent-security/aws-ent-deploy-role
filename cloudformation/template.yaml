@@ -102,6 +102,11 @@ Resources:
             Action:
               - route53:*
             Resource: '*'
+          - Sid: LambdaAccess
+            Effect: Allow
+            Action:
+              - lambda:*
+            Resource: !Sub 'arn:${AWS::Partition}:lambda:*:*:function:e???????????????-*'
 
   EntDeployPolicyData:
     Type: AWS::IAM::ManagedPolicy
