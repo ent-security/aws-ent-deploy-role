@@ -545,7 +545,7 @@ This role grants scoped access to the AWS services below. Each statement is cons
 | EFS | `elasticfilesystem:*` | file-systems and access-points (IDs are auto-generated like KMS keys) |
 | EKS | `eks:*` | clusters/nodegroups/addons/access-entries/pod-identity-associations prefixed `e???????????????-` |
 | EKS (addon versions) | `eks:DescribeAddonVersions` | unscoped (account-level API; `aws_eks_addon_version` data source reads it for metrics-server/adot/ebs-csi/cert-manager/pod-identity-agent) |
-| ElastiCache | `elasticache:*` | cache-clusters + replication/parameter/subnet groups prefixed `e???????????????-` |
+| ElastiCache | `elasticache:*` | cache-clusters, replication/parameter/subnet groups, users and user groups prefixed `e???????????????-`, and users matching `t-????????-????-????-????-????????????`, a shared cell's per-tenant Redis user `t-<tenant-uuid>`, which the cell-tenant stack creates and Home's tenant migration modifies |
 | ELB | `elasticloadbalancing:*` | unscoped (ALB Controller creates LBs with dynamic names) |
 | Glue | `glue:*` | catalog + databases/tables/user-defined functions prefixed `e???????????????` (`DeleteDatabase` also authorizes against the database's tables and functions; Glue databases disallow hyphens so `ent-platform` substitutes `_`, e.g. `e96f0ec181aeb8f6_cur`) |
 | IAM | `iam:*` | roles/policies/instance-profiles prefixed `e???????????????-`; also `policy/AmazonEKS_*` (EKS pod-identity module creates `AmazonEKS_EBS_CSI-<timestamp>` directly) and `oidc-provider/oidc.eks.*.amazonaws.com/*` (EKS IRSA OIDC providers). With the opt-in guard on, roles under the glob must carry your permissions boundary — see [IAM privilege-escalation guard](#iam-privilege-escalation-guard). |
