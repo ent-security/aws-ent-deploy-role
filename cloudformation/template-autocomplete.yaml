@@ -399,6 +399,16 @@ Resources:
               - logs:DescribeLogGroups
               - logs:DescribeLogStreams
             Resource: '*'
+          - Sid: CloudTrailAccess
+            Effect: Allow
+            Action:
+              - cloudtrail:*
+            Resource: !Sub 'arn:${AWS::Partition}:cloudtrail:*:*:trail/e???????????????-*'
+          - Sid: CloudTrailDescribeAccess
+            Effect: Allow
+            Action:
+              - cloudtrail:DescribeTrails
+            Resource: '*'
           - Sid: ResourceGroupsAccess
             Effect: Allow
             Action:

@@ -294,6 +294,18 @@ locals {
       Resource = "*"
     },
     {
+      Sid      = "CloudTrailAccess"
+      Effect   = "Allow"
+      Action   = ["cloudtrail:*"]
+      Resource = "arn:${local.partition}:cloudtrail:*:*:trail/e???????????????-*"
+    },
+    {
+      Sid      = "CloudTrailDescribeAccess"
+      Effect   = "Allow"
+      Action   = ["cloudtrail:DescribeTrails"]
+      Resource = "*"
+    },
+    {
       Sid    = "RDSAccess"
       Effect = "Allow"
       Action = ["rds:*", "rds-db:*"]
@@ -482,6 +494,8 @@ locals {
     CloudWatchAccess                    = "observability-platform"
     CloudWatchLogsAccess                = "observability-platform"
     CloudWatchLogsDescribeAccess        = "observability-platform"
+    CloudTrailAccess                    = "observability-platform"
+    CloudTrailDescribeAccess            = "observability-platform"
     CostAndUsageReportAccess            = "observability-platform"
     BCMDataExportsAccess                = "observability-platform"
     ServiceQuotasEC2Access              = "observability-platform"
