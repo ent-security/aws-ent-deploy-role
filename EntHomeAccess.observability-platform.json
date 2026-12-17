@@ -14,6 +14,48 @@
             ]
         },
         {
+            "Sid": "BedrockModelActivationAccess",
+            "Effect": "Allow",
+            "Action": [
+                "bedrock:CreateFoundationModelAgreement",
+                "bedrock:GetFoundationModelAvailability",
+                "bedrock:ListFoundationModelAgreementOffers"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "BedrockModelSubscribeAccess",
+            "Effect": "Allow",
+            "Action": [
+                "aws-marketplace:Subscribe"
+            ],
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": {
+                    "aws:CalledViaLast": "bedrock.amazonaws.com"
+                },
+                "ForAnyValue:StringEquals": {
+                    "aws-marketplace:ProductId": [
+                        "prod-6cyn7tgqazjhu",
+                        "prod-fiwlckcpwkwli"
+                    ]
+                }
+            }
+        },
+        {
+            "Sid": "BedrockModelViewSubscriptionsAccess",
+            "Effect": "Allow",
+            "Action": [
+                "aws-marketplace:ViewSubscriptions"
+            ],
+            "Resource": "*",
+            "Condition": {
+                "StringEquals": {
+                    "aws:CalledViaLast": "bedrock.amazonaws.com"
+                }
+            }
+        },
+        {
             "Sid": "CostAndUsageReportAccess",
             "Effect": "Allow",
             "Action": [
