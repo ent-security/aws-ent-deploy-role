@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.3.0...v1.4.0) (2026-12-18)
+
+
+### Features
+
+* let the deploy role manage the tenant's CloudTrail trail and sign-in function (PLA-14400) ([#47](https://github.com/ent-security/aws-ent-deploy-role/issues/47)) ([e954702](https://github.com/ent-security/aws-ent-deploy-role/commit/e95470289b6bddb559782c9df2115722dcd10cb8))
+
+## [1.3.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.2.0...v1.3.0) (2026-12-17)
+
+
+### Features
+
+* let the deploy role modify a shared cell's per-tenant Redis users (PLA-14433) ([#48](https://github.com/ent-security/aws-ent-deploy-role/issues/48)) ([0e5169f](https://github.com/ent-security/aws-ent-deploy-role/commit/0e5169fbcde1a3ae61792bd9f2b5c149e83abb5b))
+
 ## [1.2.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.1.0...v1.2.0) (2026-12-17)
 
 

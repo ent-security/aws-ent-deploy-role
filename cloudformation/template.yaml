@@ -102,6 +102,11 @@ Resources:
             Action:
               - route53:*
             Resource: '*'
+          - Sid: LambdaAccess
+            Effect: Allow
+            Action:
+              - lambda:*
+            Resource: !Sub 'arn:${AWS::Partition}:lambda:*:*:function:e???????????????-*'
 
   EntDeployPolicyData:
     Type: AWS::IAM::ManagedPolicy
@@ -146,6 +151,7 @@ Resources:
               - !Sub 'arn:${AWS::Partition}:elasticache:*:*:parametergroup:e???????????????-*'
               - !Sub 'arn:${AWS::Partition}:elasticache:*:*:subnetgroup:e???????????????-*'
               - !Sub 'arn:${AWS::Partition}:elasticache:*:*:user:e???????????????-*'
+              - !Sub 'arn:${AWS::Partition}:elasticache:*:*:user:t-????????-????-????-????-????????????'
               - !Sub 'arn:${AWS::Partition}:elasticache:*:*:usergroup:e???????????????-*'
           - Sid: GlueAccess
             Effect: Allow
@@ -377,6 +383,16 @@ Resources:
               - logs:DescribeLogGroups
               - logs:DescribeLogStreams
             Resource: '*'
+          - Sid: CloudTrailAccess
+            Effect: Allow
+            Action:
+              - cloudtrail:*
+            Resource: !Sub 'arn:${AWS::Partition}:cloudtrail:*:*:trail/e???????????????-*'
+          - Sid: CloudTrailDescribeAccess
+            Effect: Allow
+            Action:
+              - cloudtrail:DescribeTrails
+            Resource: '*'
           - Sid: ResourceGroupsAccess
             Effect: Allow
             Action:
@@ -502,7 +518,7 @@ Resources:
       Tags:
         # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
         - Key: ent:deploy-role-version
-          Value: '1.2.0' # x-release-please-version
+          Value: '1.4.0' # x-release-please-version
 
 Outputs:
   RoleArn:

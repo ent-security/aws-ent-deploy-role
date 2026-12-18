@@ -185,6 +185,7 @@ locals {
         "arn:${local.partition}:elasticache:*:*:parametergroup:e???????????????-*",
         "arn:${local.partition}:elasticache:*:*:subnetgroup:e???????????????-*",
         "arn:${local.partition}:elasticache:*:*:user:e???????????????-*",
+        "arn:${local.partition}:elasticache:*:*:user:t-????????-????-????-????-????????????",
         "arn:${local.partition}:elasticache:*:*:usergroup:e???????????????-*",
       ]
     },
@@ -300,6 +301,18 @@ locals {
       Resource = "*"
     },
     {
+      Sid      = "CloudTrailAccess"
+      Effect   = "Allow"
+      Action   = ["cloudtrail:*"]
+      Resource = "arn:${local.partition}:cloudtrail:*:*:trail/e???????????????-*"
+    },
+    {
+      Sid      = "CloudTrailDescribeAccess"
+      Effect   = "Allow"
+      Action   = ["cloudtrail:DescribeTrails"]
+      Resource = "*"
+    },
+    {
       Sid    = "RDSAccess"
       Effect = "Allow"
       Action = ["rds:*", "rds-db:*"]
@@ -331,6 +344,12 @@ locals {
       Effect   = "Allow"
       Action   = ["route53:*"]
       Resource = "*"
+    },
+    {
+      Sid      = "LambdaAccess"
+      Effect   = "Allow"
+      Action   = ["lambda:*"]
+      Resource = "arn:${local.partition}:lambda:*:*:function:e???????????????-*"
     },
     {
       Sid    = "S3Access"
@@ -457,6 +476,7 @@ locals {
     ECRAuthTokenAccess             = "compute-network"
     ELBAccess                      = "compute-network"
     Route53Access                  = "compute-network"
+    LambdaAccess                   = "compute-network"
 
     # Data & Storage -> EntHomeAccessData (EntHomeAccess.data-storage.json)
     S3Access                         = "data-storage"
@@ -489,6 +509,8 @@ locals {
     CloudWatchMetricReadAccess          = "observability-platform"
     CloudWatchLogsAccess                = "observability-platform"
     CloudWatchLogsDescribeAccess        = "observability-platform"
+    CloudTrailAccess                    = "observability-platform"
+    CloudTrailDescribeAccess            = "observability-platform"
     CostAndUsageReportAccess            = "observability-platform"
     BCMDataExportsAccess                = "observability-platform"
     ServiceQuotasEC2Access              = "observability-platform"
