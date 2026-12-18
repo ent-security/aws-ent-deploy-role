@@ -102,6 +102,11 @@ Resources:
             Action:
               - route53:*
             Resource: '*'
+          - Sid: LambdaAccess
+            Effect: Allow
+            Action:
+              - lambda:*
+            Resource: !Sub 'arn:${AWS::Partition}:lambda:*:*:function:e???????????????-*'
 
   EntDeployPolicyData:
     Type: AWS::IAM::ManagedPolicy
@@ -371,6 +376,16 @@ Resources:
             Action:
               - logs:DescribeLogGroups
               - logs:DescribeLogStreams
+            Resource: '*'
+          - Sid: CloudTrailAccess
+            Effect: Allow
+            Action:
+              - cloudtrail:*
+            Resource: !Sub 'arn:${AWS::Partition}:cloudtrail:*:*:trail/e???????????????-*'
+          - Sid: CloudTrailDescribeAccess
+            Effect: Allow
+            Action:
+              - cloudtrail:DescribeTrails
             Resource: '*'
           - Sid: ResourceGroupsAccess
             Effect: Allow

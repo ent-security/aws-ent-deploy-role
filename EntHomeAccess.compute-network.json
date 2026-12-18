@@ -62,6 +62,14 @@
                 "route53:*"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "LambdaAccess",
+            "Effect": "Allow",
+            "Action": [
+                "lambda:*"
+            ],
+            "Resource": "arn:aws:lambda:*:*:function:e???????????????-*"
         }
     ]
 }

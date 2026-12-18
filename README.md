@@ -509,10 +509,10 @@ The full permission set exceeds AWS's **6144-character** single-managed-policy h
 
 | File | Managed policy | Domain | Statements |
 |------|----------------|--------|-----------|
-| `EntHomeAccess.compute-network.json` | `EntHomeAccessCompute` | Compute & Networking (EC2, EKS, ECR, ELB, Route 53) | 7 |
+| `EntHomeAccess.compute-network.json` | `EntHomeAccessCompute` | Compute & Networking (EC2, EKS, ECR, ELB, Route 53, Lambda) | 8 |
 | `EntHomeAccess.data-storage.json` | `EntHomeAccessData` | Data & Storage (S3, RDS, EFS, ElastiCache, Athena, Glue, Backup) | 11 |
 | `EntHomeAccess.identity-security.json` | `EntHomeAccessSecurity` | Identity & Security (IAM, STS, KMS, Secrets Manager, ACM, WAFv2) | 10 |
-| `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, cost/billing, Service Quotas, SNS, SQS, Bedrock, Marketplace, tagging) | 15 |
+| `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, CloudTrail, cost/billing, Service Quotas, SNS, SQS, Bedrock, Marketplace, tagging) | 17 |
 
 The managed-policy names come from a name **prefix** (Terraform `var.policy_name`, default `EntHomeAccess`) suffixed per domain — `${prefix}Compute`, `${prefix}Data`, `${prefix}Security`, `${prefix}Platform`. Overriding the prefix renames all four in lockstep.
 
@@ -554,10 +554,13 @@ This role grants scoped access to the AWS services below. Each statement is cons
 | KMS | `kms:*` | aliases prefixed `e???????????????-` or `eks/e???????????????-` (keys have UUIDs) |
 | KMS (account-level) | `kms:CreateKey`, `kms:ListAliases` | unscoped (neither action supports resource-level permissions) |
 | CloudWatch Logs | `logs:*` | log-groups prefixed `e???????????????-`, `/aws/*/e???????????????-*` (AWS-service-managed paths for RDS/ElastiCache/flow-logs/EKS), and `/<tenant-uuid>/*` (e.g. CloudTrail CIS-alarms log group created under `/<tenant_id>/aws/cloudtrail/…`) |
+| CloudTrail | `cloudtrail:*` | trails prefixed `e???????????????-` (the tenant's opt-in account trail) |
+| CloudTrail (describe) | `cloudtrail:DescribeTrails` | unscoped (no resource-level support) |
 | CloudWatch Logs (describe) | `logs:DescribeLogGroups`, `logs:DescribeLogStreams` | unscoped (describe APIs don't support resource-level permissions) |
 | RDS | `rds:*`, `rds-db:*` | DB/cluster/snapshot/parameter/subnet/event resources prefixed `e???????????????-`, plus event-subscriptions prefixed `db-event-sub-` (hardcoded default name in `ent-platform`'s `db_event_subscription` module) |
 | RDS (describe) | `rds:DescribeDBInstances` | unscoped (terraform provider calls this against `db:*` rather than a specific instance ARN) |
 | Resource Groups | `resource-groups:*` | groups prefixed `e???????????????-` |
+| Lambda | `lambda:*` | functions prefixed `e???????????????-` (the CloudTrail sign-in notifier) |
 | Route 53 | `route53:*` | unscoped (hosted-zone list APIs don't support resource-level) |
 | Service Quotas | `servicequotas:GetServiceQuota`, `servicequotas:GetAWSDefaultServiceQuota`, `servicequotas:ListRequestedServiceQuotaChangeHistoryByQuota`, `servicequotas:RequestServiceQuotaIncrease` | EC2-family quotas (`ec2/*`) — lets ent-platform's capability-aware GPU profile selection read the On-Demand G/VT vCPU quota (the applied value, or the AWS default when the account has no applied override) and file an increase instead of wedging the GPU rollout (quota ARNs are account-global, not tenant-prefixed) |
 | Service Quotas (list) | `servicequotas:ListServiceQuotas` | unscoped (`Resource: "*"`) — the list API enumerates a service's quotas and has no resource-level support |
@@ -627,6 +630,6 @@ e[0-9a-f]{15}-
 
 For transparency, the following services were intentionally excluded from this role because they are not used by Ent:
 
-AOSS (OpenSearch Serverless), Cost Explorer, Cognito IDP, Amazon Managed Grafana, Kendra, Lambda, SageMaker, Shield, X-Ray, and the write surface of Cost and Usage Reports (`cur` beyond `Describe*`/`Get*`).
+AOSS (OpenSearch Serverless), Cost Explorer, Cognito IDP, Amazon Managed Grafana, Kendra, SageMaker, Shield, X-Ray, and the write surface of Cost and Usage Reports (`cur` beyond `Describe*`/`Get*`).
 
 If you enable an Ent feature that later requires one of these, add a scoped statement for it and re-deploy.

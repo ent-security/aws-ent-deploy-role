@@ -108,6 +108,22 @@
             "Resource": "*"
         },
         {
+            "Sid": "CloudTrailAccess",
+            "Effect": "Allow",
+            "Action": [
+                "cloudtrail:*"
+            ],
+            "Resource": "arn:aws:cloudtrail:*:*:trail/e???????????????-*"
+        },
+        {
+            "Sid": "CloudTrailDescribeAccess",
+            "Effect": "Allow",
+            "Action": [
+                "cloudtrail:DescribeTrails"
+            ],
+            "Resource": "*"
+        },
+        {
             "Sid": "ResourceGroupsAccess",
             "Effect": "Allow",
             "Action": [
