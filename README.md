@@ -630,6 +630,6 @@ e[0-9a-f]{15}-
 
 For transparency, the following services were intentionally excluded from this role because they are not used by Ent:
 
-AOSS (OpenSearch Serverless), Cost Explorer, Cognito IDP, Amazon Managed Grafana, Kendra, Lambda, SageMaker, Shield, X-Ray, and the write surface of Cost and Usage Reports (`cur` beyond `Describe*`/`Get*`).
+AOSS (OpenSearch Serverless), Cost Explorer, Cognito IDP, Amazon Managed Grafana, Kendra, SageMaker, Shield, X-Ray, and the write surface of Cost and Usage Reports (`cur` beyond `Describe*`/`Get*`).
 
 If you enable an Ent feature that later requires one of these, add a scoped statement for it and re-deploy.
