@@ -219,6 +219,12 @@ locals {
       Resource = "*"
     },
     {
+      Sid      = "IAMIdentityCenterRoleListing"
+      Effect   = "Allow"
+      Action   = ["iam:ListRoles"]
+      Resource = "*"
+    },
+    {
       Sid      = "IAMServiceLinkedRoleAccess"
       Effect   = "Allow"
       Action   = ["iam:CreateServiceLinkedRole"]

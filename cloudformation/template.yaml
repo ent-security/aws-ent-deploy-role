@@ -228,6 +228,11 @@ Resources:
             Action:
               - iam:GetRole
             Resource: '*'
+          - Sid: IAMIdentityCenterRoleListing
+            Effect: Allow
+            Action:
+              - iam:ListRoles
+            Resource: '*'
           - Sid: IAMServiceLinkedRoleAccess
             Effect: Allow
             Action:
