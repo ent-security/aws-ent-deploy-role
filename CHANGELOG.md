@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.4.0...v1.5.0) (2026-12-22)
+
+
+### Features
+
+* **policy:** grant read-only CloudWatch metric reads so Home can read S3 bucket sizes (PLA-13846) ([#44](https://github.com/ent-security/aws-ent-deploy-role/issues/44)) ([d2c7971](https://github.com/ent-security/aws-ent-deploy-role/commit/d2c7971f1091cd83ca7af696ae78fcbac3c9992b))
+
 ## [1.4.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.3.0...v1.4.0) (2026-12-18)
 
 
