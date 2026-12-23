@@ -494,6 +494,7 @@ locals {
     # Identity & Security -> EntHomeAccessSecurity (EntHomeAccess.identity-security.json)
     IAMAccess                     = "identity-security"
     IAMSessionContextAccess       = "identity-security"
+    IAMIdentityCenterRoleListing  = "identity-security"
     IAMServiceLinkedRoleAccess    = "identity-security"
     OrgBootstrapRoleCleanupAccess = "identity-security"
     STSAssumeRoleAccess           = "identity-security"
