@@ -55,3 +55,9 @@ variable "permissions_boundary_arn" {
   type        = string
   default     = ""
 }
+
+variable "sso_role_listing_enabled" {
+  description = "Opt-in. Lets the deploy role list IAM roles (iam:ListRoles cannot be scoped by resource), so Ent Home can find the IAM Identity Center roles under /aws-reserved/sso.amazonaws.com/ and give Ent's SSO Admin and Developer roles EKS access. Ent sets it for accounts it hosts. Leave it false in your own account."
+  type        = bool
+  default     = false
+}

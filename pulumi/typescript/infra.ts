@@ -13,6 +13,7 @@ const roleDescription =
   config.get('roleDescription') ??
   'Role that allows Ent Home to assume AdministratorAccess role';
 const permissionsBoundaryArn = config.get('permissionsBoundaryArn') ?? '';
+const ssoRoleListingEnabled = config.getBoolean('ssoRoleListingEnabled') ?? false;
 
 const policyNamePrefix = 'EntHomeAccess';
 const policyDescription =
@@ -92,6 +93,21 @@ export const guards = permissionsBoundaryArn
     ]
   : [];
 
+// Opt-in iam:ListRoles on *, for accounts Ent hosts: Ent Home lists the IAM Identity Center roles
+// under /aws-reserved/sso.amazonaws.com/ to give Ent's SSO Admin and Developer roles EKS access.
+// ListRoles cannot be scoped by resource, so customer-hosted installs leave it off.
+export const ssoRoleListing = ssoRoleListingEnabled
+  ? [
+      new aws.iam.Policy('EntHomeAccessSsoRoleListing', {
+        name: `${policyNamePrefix}SsoRoleListing`,
+        description: policyDescription,
+        path: '/',
+        policy: fs.readFileSync(path.join(repoRoot, 'EntHomeAccess.sso-role-listing.json'), 'utf-8'),
+        tags,
+      }),
+    ]
+  : [];
+
 export const role = new aws.iam.Role('EntDeployRole', {
   name: roleName,
   path: rolePath,
@@ -115,10 +131,18 @@ export const attachments = policies.map(
         policyArn: guard.arn,
       }),
   ),
+  ssoRoleListing.map(
+    (listing) =>
+      new aws.iam.RolePolicyAttachment('EntDeployRoleAttachmentSsoRoleListing', {
+        role: role.name,
+        policyArn: listing.arn,
+      }),
+  ),
 );
 
 export const roleArn = role.arn;
-// Every policy attached to the role: the four functional ones, then the guard when on.
-export const policyArns = [...policies, ...guards].map((p) => p.arn);
+// Every policy attached to the role: the four functional ones, then the guard and the SSO role
+// listing when on.
+export const policyArns = [...policies, ...guards, ...ssoRoleListing].map((p) => p.arn);
 // Backward-compat single ARN: EntHomeAccessSecurity. Deprecated — use policyArns.
 export const policyArn = policies[POLICY_FILES.findIndex(([, s]) => s === COMPAT_POLICY_SUFFIX)].arn;

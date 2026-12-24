@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { EntDeployRoleStack, EntDeployRoleStackProps } from '../lib/ent-deploy-role-stack';
@@ -89,6 +91,30 @@ describe('EntDeployRoleStack', () => {
       .join('');
     expect(guardDoc).toContain('arn:aws:iam::123456789012:policy/CustomerWorkloadBoundary');
     expect(guardDoc).not.toContain('<');
+  });
+
+  test('grants no role listing by default', () => {
+    const template = makeTemplate();
+    expect(JSON.stringify(template.toJSON())).not.toContain('iam:ListRoles');
+    const names = Object.values(template.findResources('AWS::IAM::ManagedPolicy')).map(
+      (p: any) => p.Properties.ManagedPolicyName,
+    );
+    expect(names).not.toContain('EntHomeAccessSsoRoleListing');
+  });
+
+  test('attaches the SSO role-listing policy when enabled', () => {
+    const template = makeTemplate({ ssoRoleListingEnabled: true });
+    template.resourceCountIs('AWS::IAM::ManagedPolicy', 5);
+    const [[logicalId, policy]] = Object.entries(template.findResources('AWS::IAM::ManagedPolicy')).filter(
+      ([, p]: [string, any]) => p.Properties.ManagedPolicyName === 'EntHomeAccessSsoRoleListing',
+    );
+    const want = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', '..', 'EntHomeAccess.sso-role-listing.json'), 'utf-8'),
+    );
+    expect(policy.Properties.PolicyDocument).toEqual(want);
+    template.hasResourceProperties('AWS::IAM::Role', {
+      ManagedPolicyArns: Match.arrayWith([{ Ref: logicalId }]),
+    });
   });
 
   test('rejects a boundary ARN that is not a policy', () => {
