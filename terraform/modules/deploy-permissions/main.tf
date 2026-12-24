@@ -125,6 +125,12 @@ locals {
       Resource = ["arn:${local.partition}:cloudwatch:*:*:alarm:e???????????????-*"]
     },
     {
+      Sid      = "CloudWatchMetricReadAccess"
+      Effect   = "Allow"
+      Action   = ["cloudwatch:GetMetricData", "cloudwatch:ListMetrics"]
+      Resource = "*"
+    },
+    {
       Sid      = "EC2Access"
       Effect   = "Allow"
       Action   = ["ec2:*"]
@@ -507,6 +513,7 @@ locals {
 
     # Observability & Platform -> EntHomeAccessPlatform (EntHomeAccess.observability-platform.json)
     CloudWatchAccess                    = "observability-platform"
+    CloudWatchMetricReadAccess          = "observability-platform"
     CloudWatchLogsAccess                = "observability-platform"
     CloudWatchLogsDescribeAccess        = "observability-platform"
     CloudTrailAccess                    = "observability-platform"
