@@ -225,12 +225,6 @@ locals {
       Resource = "*"
     },
     {
-      Sid      = "IAMIdentityCenterRoleListing"
-      Effect   = "Allow"
-      Action   = ["iam:ListRoles"]
-      Resource = "*"
-    },
-    {
       Sid      = "IAMServiceLinkedRoleAccess"
       Effect   = "Allow"
       Action   = ["iam:CreateServiceLinkedRole"]
@@ -500,7 +494,6 @@ locals {
     # Identity & Security -> EntHomeAccessSecurity (EntHomeAccess.identity-security.json)
     IAMAccess                     = "identity-security"
     IAMSessionContextAccess       = "identity-security"
-    IAMIdentityCenterRoleListing  = "identity-security"
     IAMServiceLinkedRoleAccess    = "identity-security"
     OrgBootstrapRoleCleanupAccess = "identity-security"
     STSAssumeRoleAccess           = "identity-security"
@@ -624,6 +617,38 @@ resource "aws_iam_policy" "boundary_guard" {
         Effect   = "Deny"
         Action   = ["iam:CreatePolicyVersion", "iam:DeletePolicy", "iam:DeletePolicyVersion", "iam:SetDefaultPolicyVersion"]
         Resource = var.permissions_boundary_arn
+      },
+    ]
+  })
+
+  tags = var.tags
+}
+
+# -------------------------------------------------------------------------------------------------
+# Opt-in IAM Identity Center role listing, for accounts Ent hosts.
+#
+# Ent Home lists the roles under /aws-reserved/sso.amazonaws.com/ to give Ent's SSO Admin and
+# Developer roles EKS access. iam:ListRoles supports no resource-level permissions, so the grant is
+# account-wide; it is its own managed policy so customer-hosted installs never carry it. Off by
+# default. Statements mirror EntHomeAccess.sso-role-listing.json; tests/guards.tftest.hcl keeps them
+# in lockstep.
+# -------------------------------------------------------------------------------------------------
+
+resource "aws_iam_policy" "sso_role_listing" {
+  count = var.sso_role_listing_enabled ? 1 : 0
+
+  name        = "${var.policy_name}SsoRoleListing"
+  description = "Lets the Ent deploy role list IAM roles so Ent Home can give Ent's IAM Identity Center roles EKS access."
+  path        = var.policy_path
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "IAMIdentityCenterRoleListing"
+        Effect   = "Allow"
+        Action   = ["iam:ListRoles"]
+        Resource = "*"
       },
     ]
   })

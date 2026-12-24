@@ -1,13 +1,14 @@
 # The real output: ARNs of every managed policy the deploy role needs. Trust modules attach every
 # entry. The four functional policies come first, sorted by map key (compute-network, data-storage,
-# identity-security, observability-platform), then the opt-in BoundaryGuard when on. It goes last
-# so switching it on never shifts the index-keyed attachments of the four.
+# identity-security, observability-platform), then the opt-in BoundaryGuard and SsoRoleListing when
+# on. They go last so switching them on never shifts the index-keyed attachments of the four.
 output "policy_arns" {
   value = concat(
     [for k in sort(keys(aws_iam_policy.this)) : aws_iam_policy.this[k].arn],
     aws_iam_policy.boundary_guard[*].arn,
+    aws_iam_policy.sso_role_listing[*].arn,
   )
-  description = "ARNs of the four functional permission policies (Compute, Data, Security, Platform), followed by the BoundaryGuard policy when permissions_boundary_arn is set. Attach every entry to the deploy role."
+  description = "ARNs of the four functional permission policies (Compute, Data, Security, Platform), followed by the BoundaryGuard policy when permissions_boundary_arn is set and the SsoRoleListing policy when sso_role_listing_enabled is true. Attach every entry to the deploy role."
 }
 
 # Backward-compat single ARN. The pre-split module exposed one policy_arn; consumers and the
@@ -36,4 +37,11 @@ output "policy_json_by_group" {
 output "boundary_guard_policy_json" {
   value       = one(aws_iam_policy.boundary_guard[*].policy)
   description = "Rendered JSON of the BoundaryGuard policy, or null when permissions_boundary_arn is empty."
+}
+
+# Rendered SSO role-listing policy JSON (null when off). Used by tests/guards.tftest.hcl to assert it
+# matches EntHomeAccess.sso-role-listing.json.
+output "sso_role_listing_policy_json" {
+  value       = one(aws_iam_policy.sso_role_listing[*].policy)
+  description = "Rendered JSON of the SsoRoleListing policy, or null when sso_role_listing_enabled is false."
 }

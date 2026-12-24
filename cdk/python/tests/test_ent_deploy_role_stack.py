@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import aws_cdk as cdk
 import pytest
@@ -90,6 +91,27 @@ def test_boundary_guard_attached_when_enabled():
     ]
     assert "arn:aws:iam::123456789012:policy/CustomerWorkloadBoundary" in guard
     assert "<" not in guard, "a placeholder was left unsubstituted"
+
+
+def test_no_role_listing_by_default():
+    template = _template()
+    assert "iam:ListRoles" not in json.dumps(template.to_json())
+    names = [p["Properties"]["ManagedPolicyName"] for p in template.find_resources("AWS::IAM::ManagedPolicy").values()]
+    assert "EntHomeAccessSsoRoleListing" not in names
+
+
+def test_sso_role_listing_attached_when_enabled():
+    template = _template(sso_role_listing_enabled=True)
+    template.resource_count_is("AWS::IAM::ManagedPolicy", 5)
+    ((logical_id, policy),) = [
+        (k, p)
+        for k, p in template.find_resources("AWS::IAM::ManagedPolicy").items()
+        if p["Properties"]["ManagedPolicyName"] == "EntHomeAccessSsoRoleListing"
+    ]
+    want = json.loads((Path(__file__).resolve().parents[3] / "EntHomeAccess.sso-role-listing.json").read_text())
+    assert policy["Properties"]["PolicyDocument"] == want
+    (role,) = template.find_resources("AWS::IAM::Role").values()
+    assert {"Ref": logical_id} in role["Properties"]["ManagedPolicyArns"]
 
 
 def test_rejects_non_policy_boundary_arn():
