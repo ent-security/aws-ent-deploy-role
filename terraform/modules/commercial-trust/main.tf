@@ -77,12 +77,11 @@ resource "aws_iam_role" "this" {
   tags = var.tags
 }
 
-# One attachment per functional permission policy. Keyed by list index (a static, plan-known key)
-# rather than the ARN value, which is computed and unknown at plan — a for_each over unknown values
-# errors. The index order is stable because policy_arns comes from the deploy-permissions module's
-# sorted-key output.
+# One attachment per permission policy. The keys are static and known at plan; the ARNs are not, so
+# they can only be values. Keys come from the deploy-permissions module's policy_attachments output,
+# which keeps each policy's key fixed whichever opt-in policies are on.
 resource "aws_iam_role_policy_attachment" "this" {
-  for_each = { for idx, arn in var.policy_arns : tostring(idx) => arn }
+  for_each = var.policy_attachments
 
   role       = aws_iam_role.this.name
   policy_arn = each.value

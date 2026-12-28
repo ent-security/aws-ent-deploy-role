@@ -1,11 +1,11 @@
 # Opt-in policies: the privilege-escalation guard and the IAM Identity Center role listing. Proves:
 #   - off by default: no opt-in policy and no iam:ListRoles anywhere, so existing and customer-hosted
 #     installs and the StackSet rollout see no change;
-#   - the role listing renders exactly EntHomeAccess.sso-role-listing.json and appends after the guard;
+#   - the role listing renders exactly EntHomeAccess.sso-role-listing.json;
 #   - the guard renders exactly EntHomeAccess.boundary-guard.json (the source the CDK and
 #     Pulumi variants read), so the variants can't drift apart;
-#   - the guard is appended after the four functional policies, so turning it on never re-keys the
-#     trust modules' index-keyed attachments;
+#   - each policy keeps its own policy_attachments key whichever opt-ins are on: a changed key replaces
+#     the attachment, and the role loses that policy during the apply;
 #   - bad input is rejected at plan time.
 #
 # Runs credential-free: same pattern as zerodiff.tftest.hcl.
@@ -41,6 +41,11 @@ run "guards_off_by_default" {
     condition     = length(output.policy_arns) == 4
     error_message = "With the guard off the deploy role must get exactly the four functional policies."
   }
+
+  assert {
+    condition     = keys(output.policy_attachments) == ["0", "1", "2", "3"]
+    error_message = "Attachment keys must be exactly 0, 1, 2, 3; a changed key replaces a live attachment."
+  }
 }
 
 run "boundary_guard_matches_fragment" {
@@ -61,6 +66,11 @@ run "boundary_guard_matches_fragment" {
   assert {
     condition     = length(output.policy_arns) == 5
     error_message = "permissions_boundary_arn must add exactly the BoundaryGuard policy."
+  }
+
+  assert {
+    condition     = keys(output.policy_attachments) == ["0", "1", "2", "3", "4"]
+    error_message = "Attachment keys must be exactly 0, 1, 2, 3, 4; a changed key replaces a live attachment."
   }
 }
 
@@ -104,6 +114,11 @@ run "sso_role_listing_matches_fragment" {
     condition     = length(output.policy_arns) == 5 && output.boundary_guard_policy_json == null
     error_message = "sso_role_listing_enabled must add exactly the SsoRoleListing policy."
   }
+
+  assert {
+    condition     = keys(output.policy_attachments) == ["0", "1", "2", "3", "sso-role-listing"]
+    error_message = "Attachment keys must be exactly 0, 1, 2, 3, sso-role-listing; a changed key replaces a live attachment."
+  }
 }
 
 run "sso_role_listing_appends_after_guard" {
@@ -117,5 +132,10 @@ run "sso_role_listing_appends_after_guard" {
   assert {
     condition     = length(output.policy_arns) == 6
     error_message = "Both opt-ins on must give the four functional policies plus BoundaryGuard and SsoRoleListing."
+  }
+
+  assert {
+    condition     = keys(output.policy_attachments) == ["0", "1", "2", "3", "4", "sso-role-listing"]
+    error_message = "Attachment keys must be exactly 0, 1, 2, 3, 4, sso-role-listing; a changed key replaces a live attachment."
   }
 }

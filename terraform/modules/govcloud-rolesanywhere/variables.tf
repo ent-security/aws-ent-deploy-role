@@ -54,7 +54,7 @@ variable "tags" {
   default     = {}
 }
 
-variable "policy_arns" {
-  description = "ARNs of the permission policies to attach to the deploy role (the four functional, GovCloud-pruned deploy-permissions policies). One role-policy attachment is created per ARN."
-  type        = list(string)
+variable "policy_attachments" {
+  description = "Map of stable attachment key -> ARN of the permission policies to attach to the deploy role (the four functional, GovCloud-pruned deploy-permissions policies). One role-policy attachment is created per entry."
+  type        = map(string)
 }
