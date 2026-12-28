@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.5.0...v1.6.0) (2026-12-28)
+
+
+### Features
+
+* **policy:** add an opt-in grant to list IAM Identity Center roles for SSO EKS access (PLA-9525) ([#51](https://github.com/ent-security/aws-ent-deploy-role/issues/51)) ([71fbebc](https://github.com/ent-security/aws-ent-deploy-role/commit/71fbebc9ea55da37c2152fab36a2dad07fc601cf))
+
 ## [1.5.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.4.0...v1.5.0) (2026-12-22)
 
 
