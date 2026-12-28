@@ -36,6 +36,7 @@ module "deploy_permissions" {
   ]
 
   permissions_boundary_arn = var.permissions_boundary_arn
+  sso_role_listing_enabled = var.sso_role_listing_enabled
 }
 
 module "govcloud_rolesanywhere" {
@@ -50,5 +51,5 @@ module "govcloud_rolesanywhere" {
   role_description   = var.role_description
   tags               = local.tags
 
-  policy_arns = module.deploy_permissions.policy_arns
+  policy_attachments = module.deploy_permissions.policy_attachments
 }

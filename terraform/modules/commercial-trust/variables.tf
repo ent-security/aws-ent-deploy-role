@@ -33,7 +33,7 @@ variable "tags" {
   default     = {}
 }
 
-variable "policy_arns" {
-  description = "ARNs of the permission policies to attach to the role. The permission set spans four functional managed policies; one role-policy attachment is created per ARN."
-  type        = list(string)
+variable "policy_attachments" {
+  description = "Map of stable attachment key -> ARN of the permission policies to attach to the role. The permission set spans four functional managed policies; one role-policy attachment is created per entry."
+  type        = map(string)
 }

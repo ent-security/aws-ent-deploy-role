@@ -13,4 +13,6 @@ new EntDeployRoleStack(app, 'EntDeployRoleStack', {
   roleDescription: app.node.tryGetContext('role_description'),
   entTags: tagsCtx && typeof tagsCtx === 'object' ? tagsCtx : undefined,
   permissionsBoundaryArn: app.node.tryGetContext('permissions_boundary_arn'),
+  // -c sso_role_listing_enabled=true arrives as the string 'true'.
+  ssoRoleListingEnabled: String(app.node.tryGetContext('sso_role_listing_enabled')) === 'true',
 });

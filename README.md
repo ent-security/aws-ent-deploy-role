@@ -70,6 +70,7 @@ tags = {
 | `role_description` | IAM Role description | (provided by module) | No |
 | `tags` | A map of tags to add to IAM role resources | `{}` | No |
 | `permissions_boundary_arn` | Opt-in. Permissions boundary every role this role creates under `role/e???????????????-*` must carry. Empty leaves the guard off. See [IAM privilege-escalation guard](#iam-privilege-escalation-guard). | `""` | No |
+| `sso_role_listing_enabled` | Opt-in. Adds the `EntHomeAccessSsoRoleListing` policy (`iam:ListRoles`). Ent sets it for accounts it hosts; leave it `false` in your own account. See [IAM Identity Center role listing](#iam-identity-center-role-listing). | `false` | No |
 
 ### Terraform Outputs
 
@@ -77,7 +78,7 @@ tags = {
 |--------|-------------|
 | `role_arn` | The ARN of the role |
 | `role_name` | The name of the role |
-| `policy_arns` | ARNs of the managed policies attached to the role: the four functional policies, then the `EntHomeAccessBoundaryGuard` policy when `permissions_boundary_arn` is set |
+| `policy_arns` | ARNs of the managed policies attached to the role: the four functional policies, then the `EntHomeAccessBoundaryGuard` policy when `permissions_boundary_arn` is set and the `EntHomeAccessSsoRoleListing` policy when `sso_role_listing_enabled` is `true` |
 | `policy_arn` | **Deprecated.** ARN of one functional policy (`EntHomeAccessSecurity`). Retained for backward compatibility — use `policy_arns` for the full set. |
 
 The permission set is split across four functional managed policies (see [Managed-policy split](#managed-policy-split)), so `policy_arns` is the real output; the singular `policy_arn` is kept only so pre-split consumers keep resolving.
@@ -127,6 +128,7 @@ onboarding.
 | `role_description` | IAM role description | (provided by module) | No |
 | `tags` | A map of tags to add to created resources | `{}` | No |
 | `permissions_boundary_arn` | Opt-in. Permissions boundary every role this role creates under `role/e???????????????-*` must carry. Empty leaves the guard off. See [IAM privilege-escalation guard](#iam-privilege-escalation-guard). | `""` | No |
+| `sso_role_listing_enabled` | Opt-in. Adds the `EntHomeAccessSsoRoleListing` policy (`iam:ListRoles`). Ent sets it for accounts it hosts; leave it `false` in your own account. See [IAM Identity Center role listing](#iam-identity-center-role-listing). | `false` | No |
 
 ### GovCloud Outputs
 
@@ -143,7 +145,7 @@ onboarding.
 
 ## CloudFormation Usage
 
-> **Note.** Like the Terraform, CDK, and Pulumi variants, the CloudFormation templates (`template.yaml`, `template-autocomplete.yaml`) create the permission set as the four functional managed policies (`EntHomeAccessCompute`, `EntHomeAccessData`, `EntHomeAccessSecurity`, `EntHomeAccessPlatform` — see the [functional split](#managed-policy-split)) and attach all four to the role, keeping each under AWS's 6144-character single-managed-policy limit, plus, when `PermissionsBoundaryArn` is set, the opt-in `EntHomeAccessBoundaryGuard` policy (see [IAM privilege-escalation guard](#iam-privilege-escalation-guard)). The CFN statements are hand-maintained — keep them in lockstep with the four `EntHomeAccess.<domain>.json` files and `EntHomeAccess.boundary-guard.json`. CI checks the guard against `EntHomeAccess.boundary-guard.json` (`scripts/check-cfn-guard.py`); the functional statements have no such check.
+> **Note.** Like the Terraform, CDK, and Pulumi variants, the CloudFormation templates (`template.yaml`, `template-autocomplete.yaml`) create the permission set as the four functional managed policies (`EntHomeAccessCompute`, `EntHomeAccessData`, `EntHomeAccessSecurity`, `EntHomeAccessPlatform` — see the [functional split](#managed-policy-split)) and attach all four to the role, keeping each under AWS's 6144-character single-managed-policy limit, plus, when `PermissionsBoundaryArn` is set, the opt-in `EntHomeAccessBoundaryGuard` policy (see [IAM privilege-escalation guard](#iam-privilege-escalation-guard)) and, when `SsoRoleListingEnabled` is `true`, the opt-in `EntHomeAccessSsoRoleListing` policy (see [IAM Identity Center role listing](#iam-identity-center-role-listing)). The CFN statements are hand-maintained — keep them in lockstep with the four `EntHomeAccess.<domain>.json` files, `EntHomeAccess.boundary-guard.json` and `EntHomeAccess.sso-role-listing.json`. CI checks the two opt-in policies against their files (`scripts/check-cfn-guard.py`); the functional statements have no such check.
 
 Deploy using the AWS CLI:
 
@@ -170,6 +172,7 @@ Or deploy via the AWS Console:
 | `RolePath` | Path of IAM role | `/` | No |
 | `RoleDescription` | IAM Role description | (provided by template) | No |
 | `PermissionsBoundaryArn` | Opt-in. Permissions boundary every role this role creates under `role/e???????????????-*` must carry. Empty leaves the guard off. See [IAM privilege-escalation guard](#iam-privilege-escalation-guard). | `""` | No |
+| `SsoRoleListingEnabled` | Opt-in. Adds the `EntHomeAccessSsoRoleListing` policy (`iam:ListRoles`). Ent sets it for accounts it hosts; leave it `false` in your own account. See [IAM Identity Center role listing](#iam-identity-center-role-listing). | `'false'` | No |
 
 ### CloudFormation Outputs
 
@@ -201,7 +204,7 @@ The Lambda code is short enough to audit before clicking Create stack — see `c
 
 ## CDK Usage
 
-This repository ships standalone CDK v2 apps in TypeScript and Python. Both read the four authoritative functional policy files (see [Managed-policy split](#managed-policy-split)) and `role.json` at synthesis time, creating one managed policy per file and attaching all four to the role, plus the opt-in `EntHomeAccessBoundaryGuard` policy when configured (see [IAM privilege-escalation guard](#iam-privilege-escalation-guard)).
+This repository ships standalone CDK v2 apps in TypeScript and Python. Both read the four authoritative functional policy files (see [Managed-policy split](#managed-policy-split)) and `role.json` at synthesis time, creating one managed policy per file and attaching all four to the role, plus the opt-in `EntHomeAccessBoundaryGuard` and `EntHomeAccessSsoRoleListing` policies when configured (see [IAM privilege-escalation guard](#iam-privilege-escalation-guard) and [IAM Identity Center role listing](#iam-identity-center-role-listing)).
 
 ### CDK TypeScript
 
@@ -240,6 +243,7 @@ See [`cdk/python/README.md`](./cdk/python/README.md) for full usage.
 | `role_path` | IAM role path | `/` |
 | `role_description` | IAM role description | (matches Terraform default) |
 | `permissions_boundary_arn` | Opt-in boundary guard. See [IAM privilege-escalation guard](#iam-privilege-escalation-guard). | (off) |
+| `sso_role_listing_enabled` | Opt-in `iam:ListRoles` (`-c sso_role_listing_enabled=true`). Ent sets it for accounts it hosts. See [IAM Identity Center role listing](#iam-identity-center-role-listing). | (off) |
 
 ### CDK Outputs
 
@@ -252,7 +256,7 @@ See [`cdk/python/README.md`](./cdk/python/README.md) for full usage.
 
 ## Pulumi Usage
 
-This repository ships standalone Pulumi programs in TypeScript, Python, and Go. All three read the four authoritative functional policy files (see [Managed-policy split](#managed-policy-split)) and `role.json` at deploy time, creating one managed policy per file and attaching all four to the role, plus the opt-in `EntHomeAccessBoundaryGuard` policy when configured (see [IAM privilege-escalation guard](#iam-privilege-escalation-guard)).
+This repository ships standalone Pulumi programs in TypeScript, Python, and Go. All three read the four authoritative functional policy files (see [Managed-policy split](#managed-policy-split)) and `role.json` at deploy time, creating one managed policy per file and attaching all four to the role, plus the opt-in `EntHomeAccessBoundaryGuard` and `EntHomeAccessSsoRoleListing` policies when configured (see [IAM privilege-escalation guard](#iam-privilege-escalation-guard) and [IAM Identity Center role listing](#iam-identity-center-role-listing)).
 
 ### Pulumi TypeScript
 
@@ -302,6 +306,7 @@ See [`pulumi/go/README.md`](./pulumi/go/README.md) for full usage.
 | `roleDescription` | IAM role description | (matches Terraform default) |
 | `tags` | Map of tags (set with `--path`) | `{}` |
 | `permissionsBoundaryArn` | Opt-in boundary guard. See [IAM privilege-escalation guard](#iam-privilege-escalation-guard). | (off) |
+| `ssoRoleListingEnabled` | Opt-in `iam:ListRoles` (`true`/`false`). Ent sets it for accounts it hosts. See [IAM Identity Center role listing](#iam-identity-center-role-listing). | (off) |
 
 ### Pulumi Outputs
 
@@ -309,7 +314,7 @@ See [`pulumi/go/README.md`](./pulumi/go/README.md) for full usage.
 |---|---|
 | `roleArn` | The ARN of the role |
 | `roleName` | The name of the role |
-| `policyArns` | ARNs of the managed policies attached to the role: the four functional policies, then `EntHomeAccessBoundaryGuard` when `permissionsBoundaryArn` is set |
+| `policyArns` | ARNs of the managed policies attached to the role: the four functional policies, then `EntHomeAccessBoundaryGuard` when `permissionsBoundaryArn` is set and `EntHomeAccessSsoRoleListing` when `ssoRoleListingEnabled` is `true` |
 | `policyArn` | **Deprecated.** ARN of one functional policy (`EntHomeAccessSecurity`); retained for backward compatibility — use `policyArns` |
 
 ## AWS CLI Usage
@@ -500,6 +505,8 @@ aws-ent-deploy-role/
 ├── EntHomeAccess.data-storage.json           # functional policy: Data & Storage
 ├── EntHomeAccess.identity-security.json      # functional policy: Identity & Security
 ├── EntHomeAccess.observability-platform.json # functional policy: Observability & Platform
+├── EntHomeAccess.boundary-guard.json         # opt-in policy: IAM privilege-escalation guard
+├── EntHomeAccess.sso-role-listing.json       # opt-in policy: IAM Identity Center role listing
 └── README.md
 ```
 
@@ -511,7 +518,7 @@ The full permission set exceeds AWS's **6144-character** single-managed-policy h
 |------|----------------|--------|-----------|
 | `EntHomeAccess.compute-network.json` | `EntHomeAccessCompute` | Compute & Networking (EC2, EKS, ECR, ELB, Route 53, Lambda) | 8 |
 | `EntHomeAccess.data-storage.json` | `EntHomeAccessData` | Data & Storage (S3, RDS, EFS, ElastiCache, Athena, Glue, Backup) | 11 |
-| `EntHomeAccess.identity-security.json` | `EntHomeAccessSecurity` | Identity & Security (IAM, STS, KMS, Secrets Manager, ACM, WAFv2) | 10 |
+| `EntHomeAccess.identity-security.json` | `EntHomeAccessSecurity` | Identity & Security (IAM, STS, KMS, Secrets Manager, ACM, WAFv2) | 11 |
 | `EntHomeAccess.observability-platform.json` | `EntHomeAccessPlatform` | Observability & Platform (CloudWatch, logs, CloudTrail, cost/billing, Service Quotas, SNS, SQS, Bedrock, Marketplace, tagging) | 18 |
 
 The managed-policy names come from a name **prefix** (Terraform `var.policy_name`, default `EntHomeAccess`) suffixed per domain — `${prefix}Compute`, `${prefix}Data`, `${prefix}Security`, `${prefix}Platform`. Overriding the prefix renames all four in lockstep.
@@ -551,6 +558,7 @@ This role grants scoped access to the AWS services below. Each statement is cons
 | Glue | `glue:*` | catalog + databases/tables/user-defined functions prefixed `e???????????????` (`DeleteDatabase` also authorizes against the database's tables and functions; Glue databases disallow hyphens so `ent-platform` substitutes `_`, e.g. `e96f0ec181aeb8f6_cur`) |
 | IAM | `iam:*` | roles/policies/instance-profiles prefixed `e???????????????-`; also `policy/AmazonEKS_*` (EKS pod-identity module creates `AmazonEKS_EBS_CSI-<timestamp>` directly) and `oidc-provider/oidc.eks.*.amazonaws.com/*` (EKS IRSA OIDC providers). With the opt-in guard on, roles under the glob must carry your permissions boundary — see [IAM privilege-escalation guard](#iam-privilege-escalation-guard). |
 | IAM (session context) | `iam:GetRole` | unscoped (Terraform's `aws_iam_session_context` reads the deploy role itself, which does not match the `e???????????????-` prefix) |
+| IAM (role listing) | `iam:ListRoles` | unscoped (`ListRoles` supports no resource-level permissions). Opt-in (`SsoRoleListingEnabled` / `sso_role_listing_enabled`), off by default; Ent sets it only for accounts Ent hosts. `ent-platform`'s `aws_iam_roles` lookup under `/aws-reserved/sso.amazonaws.com/` needs it to give Ent's SSO Admin and Developer roles EKS access. See [IAM Identity Center role listing](#iam-identity-center-role-listing) |
 | IAM (service-linked) | `iam:CreateServiceLinkedRole` | `iam:AWSServiceName` allowlist: EKS, ELB, RDS, ElastiCache, OpenSearch, Backup, EFS (EFS `PutBackupPolicy` creates both `AWSServiceRoleForBackup` and `AWSServiceRoleForAmazonElasticFileSystem` on first use) |
 | KMS | `kms:*` | aliases prefixed `e???????????????-` or `eks/e???????????????-` (keys have UUIDs) |
 | KMS (account-level) | `kms:CreateKey`, `kms:ListAliases` | unscoped (neither action supports resource-level permissions) |
@@ -614,6 +622,12 @@ Keep the boundary policy outside the `e???????????????-*` name glob so this role
 3. Set the guard input to the same ARN and apply.
 
 **Changing or removing the boundary.** With the guard on, the redeploy that moves your roles to a new boundary (or removes it) is denied. Turn the guard off first (clear the input and apply), then have Ent change the tenant's boundary and redeploy, then turn the guard back on with the new ARN.
+
+### IAM Identity Center role listing
+
+In accounts Ent hosts, `ent-platform` finds the IAM Identity Center roles under `/aws-reserved/sso.amazonaws.com/` with an `aws_iam_roles` lookup and gives Ent's SSO Admin and Developer roles EKS access. That lookup calls `iam:ListRoles`, which supports no resource-level permissions, so the grant covers every role in the account.
+
+The grant is its own managed policy, `EntHomeAccessSsoRoleListing`, created and attached only when `sso_role_listing_enabled` (Terraform, CDK context), `SsoRoleListingEnabled` (CloudFormation) or `ssoRoleListingEnabled` (Pulumi) is `true`. It is off by default. Ent sets it for accounts it hosts; leave it off in your own account. Statement: [`EntHomeAccess.sso-role-listing.json`](./EntHomeAccess.sso-role-listing.json).
 
 ### Resource scoping
 

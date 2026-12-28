@@ -35,7 +35,7 @@ func TestEntDeployRole(t *testing.T) {
 		cfgJSON, _ := json.Marshal(cfg)
 		ctx.Log.Debug("config: "+string(cfgJSON), nil)
 
-		resources, err := deploy(ctx, "arn:aws:iam::123456789012:root", "HomeProdAssumeAdmin", "/", "desc", map[string]string{}, "")
+		resources, err := deploy(ctx, "arn:aws:iam::123456789012:root", "HomeProdAssumeAdmin", "/", "desc", map[string]string{}, "", false)
 		if err != nil {
 			return err
 		}
@@ -117,7 +117,7 @@ func TestBoundaryGuardOnCreatesAttachesAndLists(t *testing.T) {
 	var functionalArns []string
 
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		resources, err := deploy(ctx, "arn:aws:iam::123456789012:root", "HomeProdAssumeAdmin", "/", "desc", map[string]string{}, boundaryArn)
+		resources, err := deploy(ctx, "arn:aws:iam::123456789012:root", "HomeProdAssumeAdmin", "/", "desc", map[string]string{}, boundaryArn, false)
 		if err != nil {
 			return err
 		}
@@ -176,4 +176,74 @@ func TestBoundaryGuardRendersFragment(t *testing.T) {
 func TestBoundaryGuardRejectsNonPolicyArn(t *testing.T) {
 	_, err := boundaryGuardPolicy("aws", "arn:aws:iam::123456789012:role/NotAPolicy")
 	assert.Error(t, err)
+}
+
+func TestSsoRoleListingOffByDefault(t *testing.T) {
+	m := &recordingMocks{}
+	var all []string
+	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
+		resources, err := deploy(ctx, "arn:aws:iam::123456789012:root", "HomeProdAssumeAdmin", "/", "desc", map[string]string{}, "", false)
+		if err != nil {
+			return err
+		}
+		assert.Empty(t, resources.SsoRoleListing)
+		docs := []interface{}{}
+		for _, p := range resources.Policies {
+			docs = append(docs, p.Policy)
+		}
+		var wg sync.WaitGroup
+		wg.Add(1)
+		pulumi.All(docs...).ApplyT(func(v []interface{}) error {
+			defer wg.Done()
+			for _, d := range v {
+				all = append(all, d.(string))
+			}
+			return nil
+		})
+		wg.Wait()
+		return nil
+	}, pulumi.WithMocks("project", "stack", m))
+	assert.NoError(t, err)
+	assert.NotContains(t, strings.Join(all, ""), "iam:ListRoles")
+	assert.Len(t, m.attached, 4)
+}
+
+func TestSsoRoleListingOnCreatesAttachesAndLists(t *testing.T) {
+	want, err := readRepoFile("EntHomeAccess.sso-role-listing.json")
+	assert.NoError(t, err)
+	m := &recordingMocks{}
+	var listingArn string
+	var functionalArns []string
+
+	err = pulumi.RunErr(func(ctx *pulumi.Context) error {
+		resources, err := deploy(ctx, "arn:aws:iam::123456789012:root", "HomeProdAssumeAdmin", "/", "desc", map[string]string{}, "", true)
+		if err != nil {
+			return err
+		}
+		if !assert.Len(t, resources.SsoRoleListing, 1) {
+			return nil
+		}
+
+		var wg sync.WaitGroup
+		wg.Add(1)
+		all := []interface{}{resources.SsoRoleListing[0].Arn, resources.SsoRoleListing[0].Policy, resources.policyArns().ToStringArrayOutput()}
+		for _, p := range resources.Policies {
+			all = append(all, p.Arn)
+		}
+		pulumi.All(all...).ApplyT(func(v []interface{}) error {
+			defer wg.Done()
+			listingArn = v[0].(string)
+			assert.JSONEq(t, want, v[1].(string))
+			for _, a := range v[3:] {
+				functionalArns = append(functionalArns, a.(string))
+			}
+			assert.Equal(t, append(append([]string{}, functionalArns...), listingArn), v[2].([]string))
+			return nil
+		})
+		wg.Wait()
+		return nil
+	}, pulumi.WithMocks("project", "stack", m))
+	assert.NoError(t, err)
+
+	assert.ElementsMatch(t, append(functionalArns, listingArn), m.attached)
 }

@@ -17,12 +17,15 @@ type deployed struct {
 	Policies []*iam.Policy
 	Role     *iam.Role
 	Guards   []*iam.Policy
+	// SsoRoleListing holds the opt-in SsoRoleListing policy when ssoRoleListingEnabled is set.
+	SsoRoleListing []*iam.Policy
 }
 
-// policyArns lists every policy attached to the role: the four functional ones, then the guard when on.
+// policyArns lists every policy attached to the role: the four functional ones, then the guard and
+// the SSO role listing when on.
 func (d *deployed) policyArns() pulumi.StringArray {
-	arns := make(pulumi.StringArray, 0, len(d.Policies)+len(d.Guards))
-	for _, p := range append(append([]*iam.Policy{}, d.Policies...), d.Guards...) {
+	arns := make(pulumi.StringArray, 0, len(d.Policies)+len(d.Guards)+len(d.SsoRoleListing))
+	for _, p := range append(append(append([]*iam.Policy{}, d.Policies...), d.Guards...), d.SsoRoleListing...) {
 		arns = append(arns, p.Arn)
 	}
 	return arns
@@ -101,6 +104,7 @@ func deploy(
 	roleDescription string,
 	tags map[string]string,
 	permissionsBoundaryArn string,
+	ssoRoleListingEnabled bool,
 ) (*deployed, error) {
 	// The functional policy files hold the canonical (commercial) `arn:aws:` ARNs. Rewrite the
 	// partition to the one we're deploying into so the policies work in commercial and GovCloud
@@ -161,6 +165,28 @@ func deploy(
 		guards = append(guards, guard)
 	}
 
+	// Opt-in iam:ListRoles on *, for accounts Ent hosts: Ent Home lists the IAM Identity Center
+	// roles under /aws-reserved/sso.amazonaws.com/ to give Ent's SSO Admin and Developer roles EKS
+	// access. ListRoles cannot be scoped by resource, so customer-hosted installs leave it off.
+	ssoRoleListing := []*iam.Policy{}
+	if ssoRoleListingEnabled {
+		listingJSON, err := readRepoFile("EntHomeAccess.sso-role-listing.json")
+		if err != nil {
+			return nil, err
+		}
+		listing, err := iam.NewPolicy(ctx, "EntHomeAccessSsoRoleListing", &iam.PolicyArgs{
+			Name:        pulumi.String(policyNamePrefix + "SsoRoleListing"),
+			Description: pulumi.String(policyDescription),
+			Path:        pulumi.String("/"),
+			Policy:      pulumi.String(listingJSON),
+			Tags:        pulumiTags,
+		})
+		if err != nil {
+			return nil, err
+		}
+		ssoRoleListing = append(ssoRoleListing, listing)
+	}
+
 	trustRaw, err := readRepoFile("role.json")
 	if err != nil {
 		return nil, err
@@ -199,7 +225,17 @@ func deploy(
 		}
 	}
 
-	return &deployed{Policies: policies, Role: role, Guards: guards}, nil
+	for _, listing := range ssoRoleListing {
+		_, err = iam.NewRolePolicyAttachment(ctx, "EntDeployRoleAttachmentSsoRoleListing", &iam.RolePolicyAttachmentArgs{
+			Role:      role.Name,
+			PolicyArn: listing.Arn,
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return &deployed{Policies: policies, Role: role, Guards: guards, SsoRoleListing: ssoRoleListing}, nil
 }
 
 func main() {
@@ -226,7 +262,7 @@ func main() {
 		_ = cfg.TryObject("tags", &tags)
 
 		result, err := deploy(ctx, entAwsAccountArn, roleName, rolePath, roleDescription, tags,
-			cfg.Get("permissionsBoundaryArn"))
+			cfg.Get("permissionsBoundaryArn"), cfg.GetBool("ssoRoleListingEnabled"))
 		if err != nil {
 			return err
 		}

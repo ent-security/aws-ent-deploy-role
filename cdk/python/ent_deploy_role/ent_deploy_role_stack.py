@@ -51,6 +51,7 @@ class EntDeployRoleStack(cdk.Stack):
         role_description: Optional[str] = None,
         ent_tags: Optional[Mapping[str, str]] = None,
         permissions_boundary_arn: Optional[str] = None,
+        sso_role_listing_enabled: bool = False,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -106,6 +107,21 @@ class EntDeployRoleStack(cdk.Stack):
                 )
             )
 
+        # Opt-in iam:ListRoles on *, for accounts Ent hosts: Ent Home lists the IAM Identity Center
+        # roles under /aws-reserved/sso.amazonaws.com/ to give Ent's SSO Admin and Developer roles
+        # EKS access. ListRoles cannot be scoped by resource, so customer-hosted installs leave it off.
+        if sso_role_listing_enabled:
+            guards.append(
+                iam.CfnManagedPolicy(
+                    self,
+                    "EntHomeAccessSsoRoleListingPolicy",
+                    managed_policy_name=f"{_DEFAULTS['policy_name_prefix']}SsoRoleListing",
+                    description=_DEFAULTS["policy_description"],
+                    path="/",
+                    policy_document=json.loads((repo_root / "EntHomeAccess.sso-role-listing.json").read_text()),
+                )
+            )
+
         trust_raw = (repo_root / "role.json").read_text()
         # Python str.replace replaces all occurrences by default (no count arg)
         trust_json = json.loads(trust_raw.replace("<ENT_AWS_ACCOUNT_ARN>", ent_aws_account_arn))
@@ -133,7 +149,7 @@ class EntDeployRoleStack(cdk.Stack):
 
         self.role_arn = role.attr_arn
         self.role_name_out = role.ref
-        # Every policy attached to the role: the four functional ones, then the guard when on.
+        # Every policy attached to the role: the four functional ones, then the opt-in ones when on.
         self.policy_arns = [managed_policies[suffix].ref for _, suffix in _POLICY_FILES] + [
             g.ref for g in guards
         ]

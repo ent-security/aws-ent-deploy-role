@@ -105,6 +105,13 @@ class TestEntDeployRole(unittest.TestCase):
 
         return infra.policies["Data"].policy.apply(check)
 
+    @pulumi.runtime.test
+    def test_no_role_listing_by_default(self):
+        def check(docs):
+            self.assertNotIn("iam:ListRoles", "".join(docs))
+
+        return pulumi.Output.all(*[p.policy for p in infra.policies.values()]).apply(check)
+
     def test_guards_off_by_default(self):
         self.assertEqual(infra.guards, {})
         self.assertIsNone(infra.boundary_guard_policy("aws", ""))
@@ -163,4 +170,43 @@ class TestEntDeployRoleGuardOn(unittest.TestCase):
             *guarded.policy_arns,
             # Wait for every attachment to register before reading `registered`.
             *[a.policy_arn for a in guarded.attachments.values()],
+        ).apply(check)
+
+
+class TestEntDeployRoleSsoRoleListingOn(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Same pattern as the guard-on copy: a third copy with only the SSO role listing on.
+        pulumi.runtime.set_config("ent-deploy-role:permissionsBoundaryArn", "")
+        pulumi.runtime.set_config("ent-deploy-role:ssoRoleListingEnabled", "true")
+        pulumi.runtime.set_config("ent-deploy-role:roleName", "ListingRole")
+        spec = importlib.util.spec_from_file_location("ent_deploy_role_infra_listing", infra.__file__)
+        cls.listing = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.listing)
+        pulumi.runtime.set_config("ent-deploy-role:ssoRoleListingEnabled", "false")
+
+    @pulumi.runtime.test
+    def test_sso_role_listing_created_attached_and_listed(self):
+        import json
+
+        listing_module = self.listing
+        self.assertEqual(list(listing_module.guards), ["SsoRoleListing"])
+        listing = listing_module.guards["SsoRoleListing"]
+        n = len(listing_module.policies)
+        want = json.loads((listing_module.repo_root / "EntHomeAccess.sso-role-listing.json").read_text())
+
+        def check(args):
+            listing_arn, listing_policy, *rest = args
+            functional_arns, policy_arns = rest[:n], rest[n : 2 * n + 1]
+            self.assertEqual(json.loads(listing_policy), want)
+            self.assertEqual(policy_arns, functional_arns + [listing_arn])
+            self.assertEqual(sorted(attached_to("ListingRole")), sorted(functional_arns + [listing_arn]))
+
+        return pulumi.Output.all(
+            listing.arn,
+            listing.policy,
+            *[p.arn for p in listing_module.policies.values()],
+            *listing_module.policy_arns,
+            # Wait for every attachment to register before reading `registered`.
+            *[a.policy_arn for a in listing_module.attachments.values()],
         ).apply(check)

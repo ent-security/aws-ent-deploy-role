@@ -14,6 +14,7 @@ role_description = (
     or "Role that allows Ent Home to assume AdministratorAccess role"
 )
 permissions_boundary_arn = config.get("permissionsBoundaryArn") or ""
+sso_role_listing_enabled = config.get_bool("ssoRoleListingEnabled") or False
 
 POLICY_NAME_PREFIX = "EntHomeAccess"
 POLICY_DESCRIPTION = (
@@ -98,6 +99,20 @@ guards = (
     else {}
 )
 
+# Opt-in iam:ListRoles on *, for accounts Ent hosts: Ent Home lists the IAM Identity Center roles
+# under /aws-reserved/sso.amazonaws.com/ to give Ent's SSO Admin and Developer roles EKS access.
+# ListRoles cannot be scoped by resource, so customer-hosted installs leave it off. Kept in `guards`
+# so it is attached and listed after the boundary guard.
+if sso_role_listing_enabled:
+    guards["SsoRoleListing"] = aws.iam.Policy(
+        "EntHomeAccessSsoRoleListing",
+        name=f"{POLICY_NAME_PREFIX}SsoRoleListing",
+        description=POLICY_DESCRIPTION,
+        path="/",
+        policy=(repo_root / "EntHomeAccess.sso-role-listing.json").read_text(),
+        tags=tags,
+    )
+
 role = aws.iam.Role(
     "EntDeployRole",
     name=role_name,
@@ -124,7 +139,7 @@ for _suffix, _guard in guards.items():
 
 pulumi.export("roleArn", role.arn)
 pulumi.export("roleName", role.name)
-# Every policy attached to the role: the four functional ones, then the guard when on.
+# Every policy attached to the role: the four functional ones, then the opt-in ones when on.
 policy_arns = [policies[suffix].arn for _, suffix in POLICY_FILES] + [g.arn for g in guards.values()]
 pulumi.export("policyArns", policy_arns)
 # Backward-compat single ARN: EntHomeAccessSecurity. Deprecated -- use policyArns.

@@ -12,6 +12,8 @@ export interface EntDeployRoleStackProps extends cdk.StackProps {
   readonly entTags?: { [key: string]: string };
   /** Opt-in. Permissions boundary every role created under role/e???????????????-* must carry. See the README. */
   readonly permissionsBoundaryArn?: string;
+  /** Opt-in. Lets the role list IAM roles so Ent Home can give Ent's SSO roles EKS access; set only for accounts Ent hosts. See the README. */
+  readonly ssoRoleListingEnabled?: boolean;
 }
 
 // Same check as the Terraform variable's validation and the CloudFormation AllowedPattern.
@@ -97,6 +99,22 @@ export class EntDeployRoleStack extends cdk.Stack {
         ]
       : [];
 
+    // Opt-in iam:ListRoles on *, for accounts Ent hosts: Ent Home lists the IAM Identity Center
+    // roles under /aws-reserved/sso.amazonaws.com/ to give Ent's SSO Admin and Developer roles EKS
+    // access. ListRoles cannot be scoped by resource, so customer-hosted installs leave it off.
+    if (props.ssoRoleListingEnabled) {
+      guards.push(
+        new iam.CfnManagedPolicy(this, 'EntHomeAccessSsoRoleListingPolicy', {
+          managedPolicyName: `${DEFAULTS.policyNamePrefix}SsoRoleListing`,
+          description: DEFAULTS.policyDescription,
+          path: '/',
+          policyDocument: JSON.parse(
+            fs.readFileSync(path.join(repoRoot, 'EntHomeAccess.sso-role-listing.json'), 'utf-8'),
+          ),
+        }),
+      );
+    }
+
     const trustJsonRaw = fs.readFileSync(path.join(repoRoot, 'role.json'), 'utf-8');
     const trustJson = JSON.parse(trustJsonRaw.replaceAll('<ENT_AWS_ACCOUNT_ARN>', entAwsAccountArn));
 
@@ -117,7 +135,7 @@ export class EntDeployRoleStack extends cdk.Stack {
 
     this.roleArn = role.attrArn;
     this.roleName = role.ref;
-    // Every policy attached to the role: the four functional ones, then the guard when on.
+    // Every policy attached to the role: the four functional ones, then the opt-in ones when on.
     this.policyArns = [...managedPolicies, ...guards].map((p) => p.ref);
     // Backward-compat single ARN: EntHomeAccessSecurity. Deprecated — use policyArns.
     this.policyArn = managedPolicies[COMPAT_POLICY_INDEX].ref;

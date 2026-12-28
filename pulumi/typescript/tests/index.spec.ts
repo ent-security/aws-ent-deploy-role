@@ -1,4 +1,6 @@
 import * as assert from 'assert';
+import * as fs from 'fs';
+import * as path from 'path';
 
 process.env.PULUMI_NODEJS_PROJECT = 'ent-deploy-role';
 process.env.PULUMI_NODEJS_STACK = 'test';
@@ -151,6 +153,18 @@ describe('EntDeployRole (Pulumi TS)', () => {
     assert.ok(!rendered.includes('<'));
   });
 
+  it('grants no role listing by default', (done) => {
+    assert.strictEqual(infra.ssoRoleListing.length, 0);
+    pulumi.all(infra.policies.map((p) => p.policy)).apply((docs) => {
+      try {
+        assert.ok(!docs.join('').includes('iam:ListRoles'), 'iam:ListRoles belongs only in the opt-in policy');
+        done();
+      } catch (e) {
+        done(e);
+      }
+    });
+  });
+
   it('rejects a boundary ARN that is not a policy', () => {
     assert.throws(() => infra.boundaryGuardPolicy('aws', 'arn:aws:iam::123456789012:role/NotAPolicy'), /IAM policy ARN/);
   });
@@ -199,6 +213,47 @@ describe('EntDeployRole (Pulumi TS) with permissionsBoundaryArn set', () => {
           assert.ok(guardPolicy.includes(boundaryArn), 'guard policy should carry the boundary ARN');
           assert.deepStrictEqual(policyArns, [...functionalArns, guardArn]);
           assert.deepStrictEqual(attachedTo('GuardedRole').sort(), [...functionalArns, guardArn].sort());
+          done();
+        } catch (e) {
+          done(e);
+        }
+      });
+  });
+});
+
+describe('EntDeployRole (Pulumi TS) with ssoRoleListingEnabled set', () => {
+  let listing: typeof import('../infra');
+
+  before(() => {
+    // Same pattern as the guard-on copy: a third copy with only the SSO role listing on.
+    pulumi.runtime.setConfig('ent-deploy-role:permissionsBoundaryArn', '');
+    pulumi.runtime.setConfig('ent-deploy-role:ssoRoleListingEnabled', 'true');
+    pulumi.runtime.setConfig('ent-deploy-role:roleName', 'ListingRole');
+    delete require.cache[require.resolve('../infra')];
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    listing = require('../infra');
+  });
+
+  it('creates the SSO role-listing policy, attaches it, and lists it in policyArns', (done) => {
+    assert.strictEqual(listing.guards.length, 0);
+    assert.strictEqual(listing.ssoRoleListing.length, 1);
+    const want = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', '..', 'EntHomeAccess.sso-role-listing.json'), 'utf-8'),
+    );
+    pulumi
+      .all([
+        listing.ssoRoleListing[0].arn,
+        listing.ssoRoleListing[0].policy,
+        pulumi.all(listing.policies.map((p) => p.arn)),
+        pulumi.all(listing.policyArns),
+        // Wait for every attachment to register before reading `registered`.
+        pulumi.all(listing.attachments.map((a) => a.policyArn)),
+      ])
+      .apply(([listingArn, listingPolicy, functionalArns, policyArns]) => {
+        try {
+          assert.deepStrictEqual(JSON.parse(listingPolicy), want);
+          assert.deepStrictEqual(policyArns, [...functionalArns, listingArn]);
+          assert.deepStrictEqual(attachedTo('ListingRole').sort(), [...functionalArns, listingArn].sort());
           done();
         } catch (e) {
           done(e);

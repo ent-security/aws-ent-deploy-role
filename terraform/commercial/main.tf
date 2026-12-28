@@ -24,6 +24,7 @@ module "deploy_permissions" {
   # Commercial gets the full policy set: no partition exclusions, ARNs render arn:aws:*.
 
   permissions_boundary_arn = var.permissions_boundary_arn
+  sso_role_listing_enabled = var.sso_role_listing_enabled
 }
 
 module "commercial_trust" {
@@ -36,5 +37,5 @@ module "commercial_trust" {
   role_description     = var.role_description
   tags                 = local.tags
 
-  policy_arns = module.deploy_permissions.policy_arns
+  policy_attachments = module.deploy_permissions.policy_attachments
 }

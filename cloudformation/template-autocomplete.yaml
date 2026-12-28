@@ -76,9 +76,20 @@ Parameters:
       Empty (default) leaves the guard off. Set it only after Ent has set the same ARN on
       your tenant, or deploys are denied.
 
+  SsoRoleListingEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: >
+      Lets the deploy role list IAM roles (iam:ListRoles cannot be scoped by resource), so Ent Home
+      can find the IAM Identity Center roles under /aws-reserved/sso.amazonaws.com/ and give Ent's
+      SSO Admin and Developer roles EKS access. Ent sets it for accounts it hosts. Leave it false
+      in your own account.
+
 Conditions:
   HasExternalId: !Not [!Equals [!Ref RoleStsExternalId, '']]
   HasBoundaryGuard: !Not [!Equals [!Ref PermissionsBoundaryArn, '']]
+  HasSsoRoleListing: !Equals [!Ref SsoRoleListingEnabled, 'true']
 
 Resources:
   EntDeployPolicyCompute:
@@ -502,6 +513,27 @@ Resources:
               - iam:SetDefaultPolicyVersion
             Resource: !Ref PermissionsBoundaryArn
 
+  # Opt-in, for accounts Ent hosts. Ent Home lists the IAM Identity Center roles under
+  # /aws-reserved/sso.amazonaws.com/ to give Ent's SSO Admin and Developer roles EKS access.
+  # iam:ListRoles supports no resource-level permissions, so it is granted on * and kept out of
+  # customer-hosted installs. Statements mirror EntHomeAccess.sso-role-listing.json; keep them
+  # in lockstep.
+  EntDeployPolicySsoRoleListing:
+    Type: AWS::IAM::ManagedPolicy
+    Condition: HasSsoRoleListing
+    Properties:
+      ManagedPolicyName: !Sub '${PolicyNamePrefix}SsoRoleListing'
+      Description: Lets the Ent deploy role list IAM roles so Ent Home can give Ent's IAM Identity Center roles EKS access.
+      Path: /
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: IAMIdentityCenterRoleListing
+            Effect: Allow
+            Action:
+              - iam:ListRoles
+            Resource: '*'
+
   EntDeployRole:
     Type: AWS::IAM::Role
     Properties:
@@ -543,6 +575,7 @@ Resources:
         - !Ref EntDeployPolicySecurity
         - !Ref EntDeployPolicyPlatform
         - !If [HasBoundaryGuard, !Ref EntDeployPolicyBoundaryGuard, !Ref AWS::NoValue]
+        - !If [HasSsoRoleListing, !Ref EntDeployPolicySsoRoleListing, !Ref AWS::NoValue]
       Tags:
         # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
         - Key: ent:deploy-role-version

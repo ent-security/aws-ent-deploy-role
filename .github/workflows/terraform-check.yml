@@ -64,7 +64,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: CloudFormation guard — both templates' BoundaryGuard matches EntHomeAccess.boundary-guard.json
+      - name: CloudFormation guard — both templates' opt-in BoundaryGuard and SsoRoleListing policies match their JSON files
         run: |
           pip install --quiet pyyaml
           scripts/check-cfn-guard.py
