@@ -199,6 +199,9 @@ Extra parameters (in addition to those listed in [CloudFormation Parameters](#cl
 | `EntCallbackUrl` | HTTPS URL Ent expects the stack-creation callback to POST to. Pre-filled by the Launch Stack URL. | — | Yes |
 | `EntWebhookSecret` | Per-deal HMAC secret used to sign the callback POST. `NoEcho`; pre-filled by the Launch Stack URL. | — | Yes |
 | `EntTenantName` | Display name for this Ent tenant. Pre-filled from your survey response, but editable on the AWS Console review screen. | `""` | No |
+| `CaCertificatePem` | GovCloud only. PEM-encoded Ent Home CA root certificate for the Roles Anywhere trust anchor. Required in `aws-us-gov`; ignored in commercial. | `""` | In GovCloud |
+
+In GovCloud (`aws-us-gov`) this template also serves the role that Ent Home's GovCloud StackSets deploy. There the role trusts IAM Roles Anywhere instead of `EntAwsAccountArn`: the stack creates a trust anchor on `CaCertificatePem` and a profile for the role, and the role trusts `rolesanywhere.amazonaws.com` only for sessions from that trust anchor. It leaves out the same five statements as `terraform/govcloud` (`BedrockModelActivationAccess`, `BedrockModelSubscribeAccess`, `BedrockModelViewSubscriptionsAccess`, `CostAndUsageReportAccess`, `BCMDataExportsAccess`). The stack outputs `TrustAnchorArn` and `ProfileArn` alongside `RoleArn`. `template.yaml` stays commercial-only.
 
 The Lambda code is short enough to audit before clicking Create stack — see `cloudformation/template-autocomplete.yaml`. It only runs on the `Create` request type, signals `CFN_FAILED` (with a retry message) on any non-2xx response from Ent so the customer is never left with a silent `CREATE_COMPLETE`-with-no-handshake, and is bounded by `signal.alarm(45)` plus an outer Lambda `Timeout: 60` to guarantee the stack never hangs in `CREATE_IN_PROGRESS`.
 
