@@ -551,7 +551,7 @@ Resources:
       Tags:
         # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
         - Key: ent:deploy-role-version
-          Value: '1.6.0' # x-release-please-version
+          Value: '1.7.0' # x-release-please-version
 
 Outputs:
   RoleArn:
