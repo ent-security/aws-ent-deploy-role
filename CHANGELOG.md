@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.6.0...v1.7.0) (2026-12-29)
+
+
+### Features
+
+* **cloudformation:** GovCloud Roles Anywhere trust in template-autocomplete (PLA-14988) ([#54](https://github.com/ent-security/aws-ent-deploy-role/issues/54)) ([62f36f7](https://github.com/ent-security/aws-ent-deploy-role/commit/62f36f70eccd5380808f5c5247bd6358c19b5da3))
+
 ## [1.6.0](https://github.com/ent-security/aws-ent-deploy-role/compare/v1.5.0...v1.6.0) (2026-12-28)
 
 
