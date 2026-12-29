@@ -86,7 +86,24 @@ Parameters:
       SSO Admin and Developer roles EKS access. Ent sets it for accounts it hosts. Leave it false
       in your own account.
 
+  CaCertificatePem:
+    Type: String
+    Default: ''
+    Description: >
+      GovCloud only. PEM-encoded Ent Home CA root certificate the Roles Anywhere trust anchor
+      anchors to. Required in the aws-us-gov partition; ignored elsewhere.
+
+Rules:
+  GovCloudRequiresCaCertificate:
+    RuleCondition: !Equals [!Ref 'AWS::Partition', aws-us-gov]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref CaCertificatePem, '']]
+        AssertDescription: CaCertificatePem is required in GovCloud.
+
 Conditions:
+  # GovCloud roles cannot trust a principal in the commercial partition, so there Ent Home reaches
+  # the role through IAM Roles Anywhere instead: a trust anchor on Ent's CA and a profile.
+  IsGov: !Equals [!Ref 'AWS::Partition', aws-us-gov]
   HasExternalId: !Not [!Equals [!Ref RoleStsExternalId, '']]
   HasBoundaryGuard: !Not [!Equals [!Ref PermissionsBoundaryArn, '']]
   HasSsoRoleListing: !Equals [!Ref SsoRoleListingEnabled, 'true']
@@ -355,47 +372,65 @@ Resources:
               - !Sub 'arn:${AWS::Partition}:bedrock:*:*:inference-profile/*'
               - !Sub 'arn:${AWS::Partition}:bedrock:*:*:application-inference-profile/*'
               - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/*'
-          - Sid: BedrockModelActivationAccess
-            Effect: Allow
-            Action:
-              - bedrock:CreateFoundationModelAgreement
-              - bedrock:GetFoundationModelAvailability
-              - bedrock:ListFoundationModelAgreementOffers
-            Resource: '*'
-          - Sid: BedrockModelSubscribeAccess
-            Effect: Allow
-            Action:
-              - aws-marketplace:Subscribe
-            Resource: '*'
-            Condition:
-              StringEquals:
-                aws:CalledViaLast: bedrock.amazonaws.com
-              ForAnyValue:StringEquals:
-                aws-marketplace:ProductId:
-                  - prod-6cyn7tgqazjhu
-                  - prod-fiwlckcpwkwli
-          - Sid: BedrockModelViewSubscriptionsAccess
-            Effect: Allow
-            Action:
-              - aws-marketplace:ViewSubscriptions
-            Resource: '*'
-            Condition:
-              StringEquals:
-                aws:CalledViaLast: bedrock.amazonaws.com
-          - Sid: CostAndUsageReportAccess
-            Effect: Allow
-            Action:
-              - cur:Describe*
-              - cur:Get*
-              - cur:PutReportDefinition
-            Resource: '*'
-          - Sid: BCMDataExportsAccess
-            Effect: Allow
-            Action:
-              - bcm-data-exports:*
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:bcm-data-exports:*:*:export/*'
-              - !Sub 'arn:${AWS::Partition}:bcm-data-exports:*:*:table/*'
+          # Left out in GovCloud, as terraform/govcloud excludes the same five Sids: Bedrock model
+          # activation runs only on commercial tenants, and billing and Data Exports live in the
+          # linked commercial account.
+          - !If
+            - IsGov
+            - !Ref AWS::NoValue
+            - Sid: BedrockModelActivationAccess
+              Effect: Allow
+              Action:
+                - bedrock:CreateFoundationModelAgreement
+                - bedrock:GetFoundationModelAvailability
+                - bedrock:ListFoundationModelAgreementOffers
+              Resource: '*'
+          - !If
+            - IsGov
+            - !Ref AWS::NoValue
+            - Sid: BedrockModelSubscribeAccess
+              Effect: Allow
+              Action:
+                - aws-marketplace:Subscribe
+              Resource: '*'
+              Condition:
+                StringEquals:
+                  aws:CalledViaLast: bedrock.amazonaws.com
+                ForAnyValue:StringEquals:
+                  aws-marketplace:ProductId:
+                    - prod-6cyn7tgqazjhu
+                    - prod-fiwlckcpwkwli
+          - !If
+            - IsGov
+            - !Ref AWS::NoValue
+            - Sid: BedrockModelViewSubscriptionsAccess
+              Effect: Allow
+              Action:
+                - aws-marketplace:ViewSubscriptions
+              Resource: '*'
+              Condition:
+                StringEquals:
+                  aws:CalledViaLast: bedrock.amazonaws.com
+          - !If
+            - IsGov
+            - !Ref AWS::NoValue
+            - Sid: CostAndUsageReportAccess
+              Effect: Allow
+              Action:
+                - cur:Describe*
+                - cur:Get*
+                - cur:PutReportDefinition
+              Resource: '*'
+          - !If
+            - IsGov
+            - !Ref AWS::NoValue
+            - Sid: BCMDataExportsAccess
+              Effect: Allow
+              Action:
+                - bcm-data-exports:*
+              Resource:
+                - !Sub 'arn:${AWS::Partition}:bcm-data-exports:*:*:export/*'
+                - !Sub 'arn:${AWS::Partition}:bcm-data-exports:*:*:table/*'
           - Sid: CloudWatchAccess
             Effect: Allow
             Action:
@@ -548,27 +583,44 @@ Resources:
         # Home deploy identity uses EKS Pod Identity, whose transitive session tags force an
         # sts:TagSession authorization alongside every cross-account assume, so gating TagSession on
         # sts:ExternalId would deny it. With no ExternalId, both actions stay in one statement.
+        #
+        # In GovCloud the role trusts the Roles Anywhere service, only for sessions created against
+        # this stack's trust anchor. Roles Anywhere sets a source identity and session tags, so the
+        # trust allows sts:SetSourceIdentity and sts:TagSession.
         Statement: !If
-          - HasExternalId
-          - - Sid: EntDeployAssumeRole
+          - IsGov
+          - - Sid: EntDeployRolesAnywhere
               Effect: Allow
               Principal:
-                AWS: !Ref EntAwsAccountArn
-              Action: sts:AssumeRole
-              Condition:
-                StringEquals:
-                  sts:ExternalId: !Ref RoleStsExternalId
-            - Sid: EntDeployTagSession
-              Effect: Allow
-              Principal:
-                AWS: !Ref EntAwsAccountArn
-              Action: sts:TagSession
-          - - Effect: Allow
-              Principal:
-                AWS: !Ref EntAwsAccountArn
+                Service: rolesanywhere.amazonaws.com
               Action:
                 - sts:AssumeRole
+                - sts:SetSourceIdentity
                 - sts:TagSession
+              Condition:
+                ArnEquals:
+                  aws:SourceArn: !GetAtt EntTrustAnchor.TrustAnchorArn
+          - !If
+            - HasExternalId
+            - - Sid: EntDeployAssumeRole
+                Effect: Allow
+                Principal:
+                  AWS: !Ref EntAwsAccountArn
+                Action: sts:AssumeRole
+                Condition:
+                  StringEquals:
+                    sts:ExternalId: !Ref RoleStsExternalId
+              - Sid: EntDeployTagSession
+                Effect: Allow
+                Principal:
+                  AWS: !Ref EntAwsAccountArn
+                Action: sts:TagSession
+            - - Effect: Allow
+                Principal:
+                  AWS: !Ref EntAwsAccountArn
+                Action:
+                  - sts:AssumeRole
+                  - sts:TagSession
       ManagedPolicyArns:
         - !Ref EntDeployPolicyCompute
         - !Ref EntDeployPolicyData
@@ -576,6 +628,35 @@ Resources:
         - !Ref EntDeployPolicyPlatform
         - !If [HasBoundaryGuard, !Ref EntDeployPolicyBoundaryGuard, !Ref AWS::NoValue]
         - !If [HasSsoRoleListing, !Ref EntDeployPolicySsoRoleListing, !Ref AWS::NoValue]
+      Tags:
+        # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
+        - Key: ent:deploy-role-version
+          Value: '1.6.0' # x-release-please-version
+
+  EntTrustAnchor:
+    Type: AWS::RolesAnywhere::TrustAnchor
+    Condition: IsGov
+    Properties:
+      Name: !Ref AWS::StackName
+      Enabled: true
+      Source:
+        SourceType: CERTIFICATE_BUNDLE
+        SourceData:
+          X509CertificateData: !Ref CaCertificatePem
+      Tags:
+        # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
+        - Key: ent:deploy-role-version
+          Value: '1.6.0' # x-release-please-version
+
+  EntRolesAnywhereProfile:
+    Type: AWS::RolesAnywhere::Profile
+    Condition: IsGov
+    Properties:
+      Name: !Ref AWS::StackName
+      Enabled: true
+      RoleArns:
+        - !GetAtt EntDeployRole.Arn
+      DurationSeconds: 3600
       Tags:
         # Ties this stack to the deploy-role release; bumped by release-please (do not hand-edit).
         - Key: ent:deploy-role-version
@@ -740,3 +821,16 @@ Outputs:
     Value: !Ref EntDeployPolicySecurity
     Export:
       Name: !Sub ${AWS::StackName}-PolicyArn
+
+  TrustAnchorArn:
+    Condition: IsGov
+    Description: GovCloud only. The ARN of the Roles Anywhere trust anchor
+    Value: !GetAtt EntTrustAnchor.TrustAnchorArn
+    Export:
+      Name: !Sub ${AWS::StackName}-TrustAnchorArn
+  ProfileArn:
+    Condition: IsGov
+    Description: GovCloud only. The ARN of the Roles Anywhere profile
+    Value: !GetAtt EntRolesAnywhereProfile.ProfileArn
+    Export:
+      Name: !Sub ${AWS::StackName}-ProfileArn
